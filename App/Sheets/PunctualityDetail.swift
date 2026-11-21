@@ -89,7 +89,7 @@ struct PunctualityDetail: View {
       Section {
         Text("Early means more than a minute before the timetable (a rider who arrives on time misses the bus), late more than five minutes after it. The numbers come from recorded bus positions compared with the timetable.")
           .font(.footnote).foregroundStyle(.secondary)
-        Text("\(table.days) days recorded (\(table.firstDay) to \(table.lastDay)). \(table.observations) arrivals in all. Only hours with enough arrivals are drawn.")
+        Text("\(table.days) days recorded (\(table.firstDay) to \(table.lastDay)). \(table.observations) arrivals over every route and stop together. Only hours with enough arrivals are drawn.")
           .font(.footnote).foregroundStyle(.secondary)
         if table.days < 7 {
           Text("Only \(table.days) days have been recorded so far, so these numbers are rough.").font(.footnote).foregroundStyle(.orange)

@@ -4479,13 +4479,13 @@
         }
       }
     },
-    "%lld days recorded (%@ to %@). %lld arrivals in all. Only hours with enough arrivals are drawn.": {
+    "%lld days recorded (%@ to %@). %lld arrivals over every route and stop together. Only hours with enough arrivals are drawn.": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld日分を記録(%@〜%@)．到着は合計%lld回．到着数が十分な時間帯だけ描いています．"
+            "value": "%lld日分を記録(%@〜%@)．到着は全路線・全停留所の合計で%lld回．到着数が十分な時間帯だけ描いています．"
           }
         }
       }
