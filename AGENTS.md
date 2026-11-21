@@ -314,7 +314,9 @@ The author's general workspace rules (outside this repository) apply too; this f
   or two old". The live card says whether the city's feed or the phone's connection is behind. The status line says "Offline" when the system reports no network or a request fails because the phone cannot reach one (`AppModel.isOffline`, `NetworkStatus.isConnectivityError`; a time-out is not counted, the server may be the slow one), and "City feed not answering" when the city's server fails while the phone is online (`LiveStatusText`).
 - Live latency (measured on 2026-10-03, see `docs/data-sources.md`): a bus reports every 30 s, the feed is rebuilt every
   30 s, positions are about 25 s old on arrival. The app times its requests from the server's `Date` header, dead-reckons
-  buses along their route at their last speed (up to 50 s), and veils buses silent for over 75 s (45 s beyond the fleet's median age when the whole feed is behind,
+  buses along their route at their last speed (up to 50 s; a bus that reports speed 0 right after one that was moving is moved
+  ahead by the distance recorded buses covered, 75 m at 30 s and 245 m at 60 s, while one already standing at the report before
+  stays: `StoppedBus`, measured in November 2026), and veils buses silent for over 75 s (45 s beyond the fleet's median age when the whole feed is behind,
   `MapLayers.staleLimit`). Predictions are
   accurate to about +/-40 s (median) within 5 minutes and barely better than the timetable beyond 20 minutes.
 - Punctuality statistics need weeks of recordings to be reliable; the app says how many days they cover and shows

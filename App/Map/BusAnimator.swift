@@ -27,6 +27,7 @@ final class BusAnimator {
     var limit: TimeInterval  // how far from the report's own time the marker may be moved on (`extrapolationLimit`)
     var path: [Coordinate]?  // route ahead of the report, long enough for `limit` seconds
     var speed: Double
+    var creeping: Bool  // a standing report from a bus that was on the move: moved ahead by the measured distance (`StoppedBus`)
     var shownFrom: CLLocationCoordinate2D?  // where the marker was drawn when this report arrived
   }
 
@@ -56,7 +57,12 @@ final class BusAnimator {
       // the age as it is (the city's feed was 60 to 90 seconds behind for whole mornings in October 2026).
       let age = vehicle.timestamp.map { max(0, wall.timeIntervalSince($0)) } ?? 0
       let limit = Self.extrapolationLimit(reportAge: age)
-      let path = estimate ? schedule?.pathAhead(of: vehicle, seconds: limit) : nil
+      // A bus that says "speed 0" right after one that was moving is about to go on; one that was already standing stays.
+      let creeping = estimate && StoppedBus.isProbablyLeaving(previous: tracks[vehicle.id]?.vehicle, current: vehicle)
+      let path =
+        creeping
+        ? schedule?.pathAhead(of: vehicle, meters: StoppedBus.maxCreep)
+        : (estimate ? schedule?.pathAhead(of: vehicle, seconds: limit) : nil)
       var from: CLLocationCoordinate2D?
       if smooth, let current = shown[vehicle.id] {
         let target = CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
@@ -65,7 +71,8 @@ final class BusAnimator {
         if distance <= snapDistance { from = current }
       }
       next[vehicle.id] = Track(
-        vehicle: vehicle, reportAge: age, received: now, limit: limit, path: path, speed: vehicle.speed ?? 0, shownFrom: from)
+        vehicle: vehicle, reportAge: age, received: now, limit: limit, path: path, speed: vehicle.speed ?? 0, creeping: creeping,
+        shownFrom: from)
     }
     tracks = next
   }
@@ -82,9 +89,10 @@ final class BusAnimator {
       if let path = track.path {
         // The report was valid `reportAge` seconds before it arrived, so the bus has covered that distance already.
         let elapsed = min(track.limit, age)
-        let point = Geometry.point(on: path, at: track.speed * elapsed)
+        let along = track.creeping ? StoppedBus.creepDistance(after: elapsed) : track.speed * elapsed
+        let point = Geometry.point(on: path, at: along)
         target = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
-        estimated = track.speed > 0 && elapsed > 0
+        estimated = along > 0 && elapsed > 0
         if age < track.limit { finished = false }
       }
       var drawn = target
