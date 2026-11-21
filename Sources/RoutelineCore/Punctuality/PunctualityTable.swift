@@ -1,14 +1,17 @@
 import Foundation
 
+/// The kinds of day the statistics are kept for. Saturday and Sunday are one kind for now: each has only a handful of days of
+/// recordings, too few for a stop and a two-hour block (a Saturday cell held 8 arrivals at the median where 12 are needed;
+/// the two together reach 12 in 78% of the cells, against 32% and 42%). Every observation keeps its date (`obs.day`), so a
+/// view by day of the week can be built from the recordings when there are enough of them, without changing what is stored.
+/// Rows saved before this change hold 2 for a Sunday; the export reads them as 1.
 public enum DayType: Int, Sendable, Codable, CaseIterable {
   case weekday = 0
-  case saturday = 1
-  case sunday = 2
+  case weekend = 1
 
   public init(_ date: ServiceDate, in timeZone: TimeZone) {
     switch date.weekdayIndex(in: timeZone) {
-    case 5: self = .saturday
-    case 6: self = .sunday
+    case 5, 6: self = .weekend
     default: self = .weekday
     }
   }

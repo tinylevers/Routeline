@@ -98,7 +98,7 @@ the data the city publishes (see Data below), and bus times can differ from what
   (over 2 minutes). A route with an alert has a triangle. Tapping the bar over the map ("Live · 126 buses") opens the
   same for the whole network, with a refresh button.
 - **The history behind a percentage.** Touching a punctuality bar ("Usually at this stop") opens a screen with hour-by-hour
-  charts for weekdays, Saturdays or Sundays, for the stop or the whole route: the share of early, on-time and late arrivals,
+  charts for weekdays or weekends, for the stop or the whole route: the share of early, on-time and late arrivals,
   and how far from the timetable most buses were. Touch a bar for the numbers of that hour.
 - **Buses that are not on a trip** (out of service, or waiting at a terminal) are pale with an orange ring and a "!", so
   that nobody boards one by mistake; when the city already lists the trip a bus will run next, the marker shows that route

@@ -124,9 +124,10 @@ import Testing
 
   @Test func todayIsTheDateOnTheWall() {
     #expect(ServiceDate(utc(2027, 3, 14, 5, 30), in: chicago).value == 20_270_313)  // 23:30 CST on Saturday
-    #expect(DayType(ServiceDate(utc(2027, 3, 14, 5, 30), in: chicago), in: chicago) == .saturday)
+    #expect(DayType(ServiceDate(utc(2027, 3, 14, 5, 30), in: chicago), in: chicago) == .weekend)
+    #expect(DayType(ServiceDate(utc(2027, 3, 13, 5, 30), in: chicago), in: chicago) == .weekday)  // 23:30 CST on the Friday before
     #expect(ServiceDate(utc(2027, 3, 14, 8, 0), in: chicago).value == 20_270_314)  // 03:00 CDT, just after the jump
-    #expect(DayType(ServiceDate(utc(2027, 3, 14, 8, 0), in: chicago), in: chicago) == .sunday)
+    #expect(DayType(ServiceDate(utc(2027, 3, 14, 8, 0), in: chicago), in: chicago) == .weekend)
     #expect(ServiceDate(utc(2026, 11, 1, 6, 30), in: chicago).value == 20_261_101)  // 01:30 CDT, the first time round
     #expect(ServiceDate(utc(2026, 11, 1, 7, 30), in: chicago).value == 20_261_101)  // 01:30 CST, the second time round
     #expect(ServiceDate(utc(2026, 11, 2, 5, 59), in: chicago).value == 20_261_101)  // 23:59 CST

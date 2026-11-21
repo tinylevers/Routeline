@@ -320,7 +320,9 @@ The author's general workspace rules (outside this repository) apply too; this f
   `MapLayers.staleLimit`). Predictions are
   accurate to about +/-40 s (median) within 5 minutes and barely better than the timetable beyond 20 minutes.
 - Punctuality statistics need weeks of recordings to be reliable; the app says how many days they cover and shows
-  nothing for a route and time of week with too few observations.
+  nothing for a route and time of week with too few observations. The kinds of day are weekday and weekend (`DayType`;
+  Saturday and Sunday alone had too few arrivals per stop and block); each observation keeps its date, so a view by day of
+  the week can be built later without recording anything again.
 - Detour paths are not published by the city (the alerts have text, a link to its detour page, and a period). Buses on
   routes with an alert were mostly on their normal line in the first recording, so inferring detour paths from live
   positions is not reliable yet; the app dashes affected routes and rings buses that are off their line.

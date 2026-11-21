@@ -114,11 +114,11 @@ struct PunctualityBuilder {
     }
 
     try group(
-      "SELECT route, dt, hour, 0, delay FROM obs ORDER BY route, dt, hour, delay",
+      "SELECT route, MIN(dt, 1), hour, 0, delay FROM obs ORDER BY route, MIN(dt, 1), hour, delay",
       key: { PunctualityTable.routeKey(route: ObservationStore.text($0, 0), dayType: DayType(rawValue: ObservationStore.int($0, 1)) ?? .weekday, hour: ObservationStore.int($0, 2)) },
       into: &routeCells)
     try group(
-      "SELECT route, stop, dt, hour / 2, delay FROM obs ORDER BY route, stop, dt, hour / 2, delay",
+      "SELECT route, stop, MIN(dt, 1), hour / 2, delay FROM obs ORDER BY route, stop, MIN(dt, 1), hour / 2, delay",
       key: { "\(ObservationStore.text($0, 0))|\(ObservationStore.text($0, 1))|\(ObservationStore.int($0, 2))|\(ObservationStore.int($0, 3))" },
       into: &stopCells)
 

@@ -252,8 +252,7 @@ struct ReliabilityRow: View {
     let name: String
     switch match.dayType {
     case .weekday: name = L10n.string("Weekdays")
-    case .saturday: name = L10n.string("Saturdays")
-    case .sunday: name = L10n.string("Sundays")
+    case .weekend: name = L10n.string("Weekends")
     }
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = model.schedule?.timeZone ?? .current

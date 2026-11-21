@@ -48,8 +48,7 @@ struct PunctualityDetail: View {
         }
         Picker("Day", selection: $dayType) {
           Text("Weekdays").tag(DayType.weekday)
-          Text("Saturdays").tag(DayType.saturday)
-          Text("Sundays").tag(DayType.sunday)
+          Text("Weekends").tag(DayType.weekend)
         }
         .pickerStyle(.segmented)
         if target.stop != nil {

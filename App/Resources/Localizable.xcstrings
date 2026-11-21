@@ -2321,28 +2321,6 @@
         }
       }
     },
-    "Saturdays": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "土曜"
-          }
-        }
-      }
-    },
-    "Sundays": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日曜"
-          }
-        }
-      }
-    },
     "this stop": {
       "extractionState": "manual",
       "localizations": {
@@ -5439,6 +5417,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "オフラインです．地図には最後に受信した位置が表示されています．接続が戻りしだい，自動で更新します．"
+          }
+        }
+      }
+    },
+    "Weekends": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "土日"
           }
         }
       }

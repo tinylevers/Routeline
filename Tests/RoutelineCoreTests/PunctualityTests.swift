@@ -169,7 +169,7 @@ private func makeLineSchedule() throws -> Schedule {
     let table = table()
     #expect(table.hourly(route: "A", dayType: .weekday).map(\.hour) == [17, 18])
     #expect(table.hourly(route: "B", dayType: .weekday).isEmpty)  // 5 observations: too few
-    #expect(table.hourly(route: "A", dayType: .saturday).isEmpty)
+    #expect(table.hourly(route: "A", dayType: .weekend).isEmpty)
   }
 
   @Test func aStopsBlockCoversBothItsHours() {
@@ -205,9 +205,10 @@ private func makeLineSchedule() throws -> Schedule {
     calendar.timeZone = zone
     let saturday = calendar.date(from: DateComponents(year: 2026, month: 10, day: 3, hour: 17, minute: 30))!
     #expect(table().match(route: "A", stop: nil, at: saturday, in: zone) == nil)
-    #expect(DayType(ServiceDate(20_261_003), in: zone) == .saturday)
-    #expect(DayType(ServiceDate(20_261_004), in: zone) == .sunday)
-    #expect(DayType(ServiceDate(20_261_005), in: zone) == .weekday)
+    #expect(DayType(ServiceDate(20_261_002), in: zone) == .weekday)  // Friday
+    #expect(DayType(ServiceDate(20_261_003), in: zone) == .weekend)  // Saturday
+    #expect(DayType(ServiceDate(20_261_004), in: zone) == .weekend)  // Sunday
+    #expect(DayType(ServiceDate(20_261_005), in: zone) == .weekday)  // Monday
   }
 
   @Test func roundTripsThroughJSON() throws {
