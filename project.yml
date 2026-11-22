@@ -65,6 +65,13 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - dev.kosuke.routeline.watch
+        # Only the system's own HTTPS is used: no encryption of the app's own, so no export-compliance questions on each upload.
+        ITSAppUsesNonExemptEncryption: false
+        # Lets another app open this one (nothing is handled: the app just comes to the front).
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.kosuke.routeline
+            CFBundleURLSchemes:
+              - dev.kosuke.routeline
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.kosuke.routeline
