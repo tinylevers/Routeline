@@ -16,6 +16,8 @@ import Testing
 
   @Test func theTextsAreTheLicencesTheyAreListedWith() throws {
     func text(_ id: String) throws -> String { try #require(LicenseEntry.all.first { $0.id == id }?.text(in: bundle)) }
+    #expect(try text("routeline").contains("GNU GENERAL PUBLIC LICENSE"))
+    #expect(try text("routeline").contains("Version 3, 29 June 2007"))
     #expect(try text("protobuf").contains("Apache License"))
     #expect(try text("gtfs-realtime").contains("Version 2.0"))
     #expect(try text("zipfoundation").contains("MIT License"))
@@ -27,7 +29,7 @@ import Testing
   @Test func theEntriesCoverEveryThirdPartyPackage() {
     // Package.resolved lists the Swift packages; each one needs an entry. This list is what THIRD_PARTY.md names.
     let names = Set(LicenseEntry.all.map(\.name))
-    for required in ["MapLibre Native", "SwiftProtobuf", "ZIPFoundation", "Noto Sans", "GTFS Realtime", "Protomaps basemaps"] {
+    for required in ["Routeline", "MapLibre Native", "SwiftProtobuf", "ZIPFoundation", "Noto Sans", "GTFS Realtime", "Protomaps basemaps"] {
       #expect(names.contains(required), "\(required) is missing from the licences screen")
     }
     #expect(Set(LicenseEntry.all.map(\.id)).count == LicenseEntry.all.count)

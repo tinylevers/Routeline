@@ -4545,13 +4545,46 @@
         }
       }
     },
-    "Routeline itself is under the MIT licence, Copyright (c) 2026 Kosuke Satake.": {
+    "Routeline is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3.": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routeline 自体は MIT ライセンスです．Copyright (c) 2026 Kosuke Satake．"
+            "value": "Routeline はフリーソフトウェアです．GNU General Public License バージョン 3 の条件のもとで，再配布や変更ができます．"
+          }
+        }
+      }
+    },
+    "The copy of Routeline from the App Store is licensed to you under Apple's standard Licensed Application End User License Agreement. The source code is free software under the GNU General Public License, version 3.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store から入手した Routeline は，Apple の標準使用許諾契約（Licensed Application End User License Agreement）のもとで使用許諾されます．ソースコードは GNU General Public License バージョン 3 のフリーソフトウェアです．"
+          }
+        }
+      }
+    },
+    "Source code": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースコード"
+          }
+        }
+      }
+    },
+    "This app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリ"
           }
         }
       }

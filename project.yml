@@ -49,7 +49,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Routeline
-        NSHumanReadableCopyright: "Copyright © 2026 Kosuke Satake. MIT License."
+        NSHumanReadableCopyright: "Copyright © 2026 Kosuke Satake. GPL-3.0 License."
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

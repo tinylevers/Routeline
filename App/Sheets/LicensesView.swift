@@ -15,6 +15,9 @@ struct LicenseEntry: Identifiable, Hashable {
   /// Every package, font and style the app contains. The licence of each requires its text to come with the app.
   static let all: [LicenseEntry] = [
     LicenseEntry(
+      id: "routeline", name: "Routeline", purpose: "This app", licence: "GPL-3.0",
+      copyright: "Copyright (c) 2026 Kosuke Satake", file: "gpl-3.0"),
+    LicenseEntry(
       id: "maplibre", name: "MapLibre Native", purpose: "Draws the map", licence: "BSD 2-Clause",
       copyright: "Copyright (c) 2021 MapLibre contributors, 2018-2021 MapTiler.com, 2014-2020 Mapbox", file: "maplibre-native"),
     LicenseEntry(
@@ -80,7 +83,18 @@ struct LicensesView: View {
       } header: {
         Text("Software and fonts")
       } footer: {
-        Text("Routeline itself is under the MIT licence, Copyright (c) 2026 Kosuke Satake.")
+        VStack(alignment: .leading, spacing: 8) {
+          Link("Source code", destination: URL(string: "https://github.com/kosuke-apps/Routeline")!)
+          Text("Routeline is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3.")
+          // The notice the licence itself asks a program to show; it is the licence's own wording, so it is not translated.
+          Text(
+            verbatim:
+              "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details."
+          )
+          Text(
+            "The copy of Routeline from the App Store is licensed to you under Apple's standard Licensed Application End User License Agreement. The source code is free software under the GNU General Public License, version 3."
+          )
+        }
       }
     }
     .navigationTitle(L10n.string("Licences"))
