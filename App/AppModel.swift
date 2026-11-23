@@ -1208,7 +1208,7 @@ final class AppModel {
     }
   }
 
-  /// Fetches the alerts and trip predictions, and checks the watched routes, without holding up the vehicle poll. One at
+  /// Fetches the alerts and trip predictions, and checks the rider's buses, without holding up the vehicle poll. One at
   /// a time: while the last one is still downloading (a slow connection), a new beat starts nothing.
   private func startSlowData() {
     guard !slowDataBusy else { return }
@@ -1231,7 +1231,7 @@ final class AppModel {
       lastAlertFetch = Date()
       if let snapshot = try? await client.fetch(.alerts) { alerts = snapshot.alerts }
     }
-    let watching = settings.values.watchEnabled && settings.values.isWatchingAnything
+    let watching = watchIsOpen()
     if sheet?.isDetail == true || mode != .map || watching || needsDelays,
       Date().timeIntervalSince(lastTripsFetch) >= predictionInterval(watching: watching)
     {
@@ -1251,7 +1251,7 @@ final class AppModel {
   }
 
   /// How old the trip updates may get before they are fetched again, from the rider's choice for the connection they are
-  /// on (Settings > Mobile data). Automatic: a stop or bus on screen, the planner and a watched route need them fresh (a
+  /// on (Settings > Mobile data). Automatic: a stop or bus on screen, the planner and the hours of a watched bus need them fresh (a
   /// minute); a focused route, a list or the service board only want the counts (two minutes); on mobile data, with "Save
   /// mobile data" on, twice and four times as long (Low Data Mode). Measured before this limit existed: 20 MB an hour with
   /// a stop open, against 2 MB an hour for the positions alone. A few seconds are taken off, because the vehicle feed that
@@ -1269,14 +1269,14 @@ final class AppModel {
   nonisolated static func predictionInterval(_ choice: PredictionRefresh, urgent: Bool, slowdown: Double, watching: Bool) -> TimeInterval {
     switch choice {
     case .automatic: return (urgent ? 60 : 120) * slowdown - 5
-    case .manual: return watching ? 295 : .infinity  // a watched route is still checked, every five minutes
+    case .manual: return watching ? 295 : .infinity  // a watched bus is still checked, every five minutes, during its hours
     default: return (choice.seconds ?? 60) - 5
     }
   }
 
-  // MARK: Watched routes
+  // MARK: My buses (notifications)
 
-  /// Asks for permission to send notifications the first time something is watched; false when it was refused.
+  /// Asks for permission to send notifications the first time a bus is chosen; false when it was refused.
   private func allowWatching() async -> Bool {
     if settings.values.watchEnabled { return true }
     guard await WatchNotifier.authorize() else {
@@ -1287,70 +1287,81 @@ final class AppModel {
     return true
   }
 
-  /// Turns watching of a whole route (every direction and destination) on or off; the first time, asks for permission to
-  /// send notifications. Turning it off also lets go of the single destinations chosen on that route.
-  func setWatching(route id: String, _ on: Bool) async {
-    if on {
-      guard await allowWatching() else { return }
-      if !settings.values.watchedRoutes.contains(id) { settings.values.watchedRoutes.append(id) }
+  /// Adds one of the rider's buses, or changes one; the first time, asks for permission to send notifications. False when
+  /// it was refused.
+  func saveRule(_ rule: WatchRule) async -> Bool {
+    guard await allowWatching() else { return false }
+    if let index = settings.values.watchRules.firstIndex(where: { $0.id == rule.id }) {
+      settings.values.watchRules[index] = rule
     } else {
-      settings.values.watchedRoutes.removeAll { $0 == id }
-      settings.values.watchedLines.removeAll { $0.routeID == id }
+      settings.values.watchRules.append(rule)
     }
+    await evaluateWatch()
+    return true
   }
 
-  /// Turns watching of one destination of a route on or off.
-  func setWatching(line: WatchLine, _ on: Bool) async {
-    if on {
-      guard await allowWatching() else { return }
-      if !settings.values.watchedLines.contains(line) { settings.values.watchedLines.append(line) }
-    } else {
-      settings.values.watchedLines.removeAll { $0 == line }
-    }
+  func deleteRule(_ id: String) {
+    settings.values.watchRules.removeAll { $0.id == id }
+    Task { await evaluateWatch() }
   }
 
-  /// True when the route is watched as a whole or in part.
-  func isWatching(route id: String) -> Bool {
-    settings.values.watchedRoutes.contains(id) || settings.values.watchedLines.contains { $0.routeID == id }
+  var watchRuleCount: Int { settings.values.watchRules.count }
+
+  private var watchZone: TimeZone { schedule?.timeZone ?? TimeZone(identifier: "America/Chicago")! }
+
+  /// True while one of the rider's buses is about to come, is here or is running late: the only time predictions are fetched
+  /// for the sake of notifications, and the only time there is anything to say.
+  func watchIsOpen(at now: Date = Date()) -> Bool {
+    let values = settings.values
+    guard values.watchEnabled else { return false }
+    return values.watchRules.contains { $0.enabled && $0.isOpen(at: now, in: watchZone) }
   }
 
-  func isWatchingWhole(route id: String) -> Bool { settings.values.watchedRoutes.contains(id) }
-
-  /// True when this destination is told about, on its own or because the whole route is watched.
-  func isWatching(line: WatchLine) -> Bool {
-    settings.values.watchedRoutes.contains(line.routeID) || settings.values.watchedLines.contains(line)
+  /// When iOS is asked to wake the app next: when the next of the rider's hours opens, or in a quarter of an hour while one is
+  /// open. `nil` when nothing is watched. iOS decides whether and when; this is only the earliest time it may.
+  func nextWatchWake(after now: Date = Date()) -> Date? {
+    let values = settings.values
+    guard values.watchEnabled, values.isWatchingAnything else { return nil }
+    if watchIsOpen(at: now) { return now.addingTimeInterval(15 * 60) }
+    return values.watchRules.compactMap { $0.nextOpening(after: now, in: watchZone) }.min()
   }
 
-  /// Routes and single destinations being watched, for the count in Settings.
-  var watchedCount: Int {
-    let wholeRoutes = Set(settings.values.watchedRoutes)
-    return wholeRoutes.count + settings.values.watchedLines.filter { !wholeRoutes.contains($0.routeID) }.count
+  /// The colour and name the route badge shows (the quiet palette greys map lines, badges keep the agency colour).
+  private func routeStyle(_ id: String) -> (name: String, fillHex: String) {
+    guard let route = route(id) else { return (id, "8E8E93") }
+    let palette = settings.values.routePalette
+    return (route.shortName, RouteColors.fillHex(for: route, palette: palette == .quiet ? .agency : palette, among: orderedRoutes))
   }
 
-  /// Looks at the watched routes with what is known now and notifies about anything new.
+  /// Looks at the rider's buses with what is known now and tells them about the ones that are late, early or cancelled: one
+  /// notification per bus, changed in place while it changes and taken away when the bus recovers or has gone.
   func evaluateWatch() async {
+    guard let schedule else { return }
     let prefs = settings.values
-    guard prefs.watchEnabled, prefs.isWatchingAnything, let schedule else { return }
-    var kinds: Set<WatchKind> = []
+    let now = Date()
+    var kinds: Set<WatchNotice.Kind> = [.cancelled]
     if prefs.watchLate { kinds.insert(.late) }
     if prefs.watchEarly { kinds.insert(.early) }
-    if prefs.watchAlerts { kinds.insert(.alert) }
-    let now = Date()
-    let status = ServiceStatusBuilder.build(schedule: schedule, predictions: predictions, vehicles: vehicles, now: now)
-    let events = WatchEvaluator.evaluate(
-      status: status, alerts: alerts, now: now, routes: Set(prefs.watchedRoutes), lines: Set(prefs.watchedLines), kinds: kinds,
-      lateAfter: Double(prefs.watchLateMinutes) * 60, earlyAfter: Double(prefs.watchEarlyMinutes) * 60)
-    await watch.deliver(events, now: now) { [weak self] id in
-      guard let self, let route = self.route(id) else { return (id, "8E8E93") }
-      // The colour the route badge shows (the quiet palette greys map lines, badges keep the agency colour).
-      let palette = self.settings.values.routePalette
-      return (route.shortName, RouteColors.fillHex(for: route, palette: palette == .quiet ? .agency : palette, among: self.orderedRoutes))
+    let rules = prefs.watchEnabled ? prefs.watchRules : []
+    let notices = CommuteWatch.notices(
+      rules: rules, schedule: schedule, predictions: predictions, vehicles: vehicles, now: now,
+      lateAfter: Double(prefs.watchLateMinutes) * 60, earlyAfter: Double(prefs.watchEarlyMinutes) * 60, kinds: kinds)
+    await watch.deliver(notices: notices, now: now, route: routeStyle, stopName: { schedule.stops[$0]?.name ?? $0 }, zone: schedule.timeZone)
+
+    // A detour or other alert on the routes of the buses that are open now, told once.
+    guard prefs.watchEnabled, prefs.watchAlerts else { return }
+    var routes = Set<String>()
+    for rule in rules where rule.enabled && rule.isOpen(at: now, in: schedule.timeZone) {
+      routes.formUnion(rule.routeIDs.isEmpty ? (routesByStop[rule.stopID] ?? []) : rule.routeIDs)
     }
+    let events = WatchEvaluator.evaluate(status: nil, alerts: alerts, now: now, routes: routes, kinds: [.alert])
+    await watch.deliver(events, now: now, route: routeStyle)
   }
 
-  /// One check from the background: loads what is needed, looks, and goes back to sleep.
+  /// One check from the background: loads what is needed, looks, and goes back to sleep. Outside the rider's hours there is
+  /// nothing to look for.
   func runBackgroundWatch() async {
-    guard settings.values.watchEnabled, settings.values.isWatchingAnything else { return }
+    guard settings.values.watchEnabled, settings.values.isWatchingAnything, watchIsOpen() else { return }
     if schedule == nil, let url = startingZip() { try? await apply(try await Self.parse(url, current: overlay)) }
     guard schedule != nil else { return }
     if let snapshot = try? await client.fetch(.vehicles) { vehicles = snapshot.vehicles }

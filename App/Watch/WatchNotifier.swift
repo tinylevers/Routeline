@@ -4,24 +4,99 @@ import RoutelineCore
 import SwiftUI
 import UserNotifications
 
-/// Tells the rider when a route they watch is late, early or has an alert.
+/// Tells the rider when one of their buses is late, early or cancelled, and when the city posts an alert for its route.
 ///
 /// These are local notifications: no server and no paid developer account are involved, so they are only as timely as
-/// the app's own checks. Routeline checks every time the live feed updates while it is open, and now and then in the
-/// background when iOS allows it (see `WatchBackground`).
+/// the app's own checks. Routeline checks every time the live feed updates while it is open, and, when iOS allows it, in the
+/// background around the hours the rider takes their buses (see `WatchBackground`). Each bus has one notification, which is
+/// changed in place while its delay changes and taken away when the bus recovers or has gone.
 @MainActor
 final class WatchNotifier {
   private let defaults: UserDefaults
   private let key = "watch.ledger.v1"
+  private let deliveredKey = "watch.delivered.v1"
   private var ledger: WatchLedger
+  /// The notices that are on the screen or in the Notification Centre, by id.
+  private var delivered: [String: DeliveredNotice]
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
     ledger = (defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(WatchLedger.self, from: $0) }) ?? WatchLedger()
+    delivered = (defaults.data(forKey: deliveredKey).flatMap { try? JSONDecoder().decode([String: DeliveredNotice].self, from: $0) }) ?? [:]
   }
 
   private func save() {
     if let data = try? JSONEncoder().encode(ledger) { defaults.set(data, forKey: key) }
+    if let data = try? JSONEncoder().encode(delivered) { defaults.set(data, forKey: deliveredKey) }
+  }
+
+  private static func identifier(_ noticeID: String) -> String { "routeline.watch.\(noticeID)" }
+
+  /// Shows, changes and takes away the notifications for the rider's buses so that they match `notices`. A new one rings; one
+  /// that only changes is replaced quietly (no banner, no sound); at most `CommuteWatch.mostAtOnce` are up at a time.
+  func deliver(
+    notices: [WatchNotice], now: Date, route: (String) -> (name: String, fillHex: String), stopName: (String) -> String, zone: TimeZone
+  ) async {
+    let result = CommuteWatch.plan(notices: notices, delivered: delivered, now: now)
+    delivered = result.delivered
+    save()
+    let center = UNUserNotificationCenter.current()
+    if !result.plan.remove.isEmpty {
+      let identifiers = result.plan.remove.map(Self.identifier)
+      center.removeDeliveredNotifications(withIdentifiers: identifiers)
+      center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+    guard !(result.plan.post.isEmpty && result.plan.refresh.isEmpty),
+      await center.notificationSettings().authorizationStatus == .authorized
+    else { return }
+    for (notice, quiet) in result.plan.post.map({ ($0, false) }) + result.plan.refresh.map({ ($0, true) }) {
+      let style = route(notice.routeID)
+      let text = Self.text(for: notice, routeName: style.name, stopName: stopName(notice.stopID), zone: zone)
+      let content = UNMutableNotificationContent()
+      content.title = text.title
+      content.body = text.body
+      content.threadIdentifier = "routeline.watch.\(notice.ruleID)"
+      if quiet {
+        content.interruptionLevel = .passive
+        content.userInfo = ["refresh": true]
+      } else {
+        content.sound = .default
+      }
+      if notice.kind != .cancelled {
+        if let url = NotificationBadge.file(label: style.name + notice.patternNumber, fillHex: style.fillHex, minutes: notice.minutes),
+          let attachment = try? UNNotificationAttachment(identifier: "badge", url: url, options: nil)
+        {
+          content.attachments = [attachment]
+        }
+      }
+      try? await center.add(UNNotificationRequest(identifier: Self.identifier(notice.id), content: content, trigger: nil))
+    }
+  }
+
+  /// The words of a notification about one of the rider's buses: the route with its pattern number and how far it is from the
+  /// timetable in the title ("D2 · 13 min late"), the destination and then the stop with the times in the body.
+  nonisolated static func text(for notice: WatchNotice, routeName: String, stopName: String, zone: TimeZone) -> (title: String, body: String) {
+    let formatter = DateFormatter()
+    formatter.locale = LanguageState.shared.locale
+    formatter.timeZone = zone
+    formatter.timeStyle = .short
+    formatter.dateStyle = .none
+    let scheduled = formatter.string(from: notice.scheduled)
+    let minutes = abs(notice.minutes)
+    let phrase: String
+    var times = L10n.string("\(stopName) · timetable \(scheduled)")
+    switch notice.kind {
+    case .late:
+      phrase = L10n.string("\(minutes) min late")
+      times = L10n.string("\(stopName) · due \(formatter.string(from: notice.expected)), timetable \(scheduled)")
+    case .early:
+      phrase = L10n.string("\(minutes) min early")
+      times = L10n.string("\(stopName) · due \(formatter.string(from: notice.expected)), timetable \(scheduled)")
+    case .cancelled:
+      phrase = L10n.string("cancelled")
+    }
+    let destination = notice.destination.prettyHeadsign
+    return ("\(routeName + notice.patternNumber) · \(phrase)", destination.isEmpty ? times : destination + "\n" + times)
   }
 
   /// Asks for permission the first time; true when notifications may be shown.
@@ -64,6 +139,7 @@ final class WatchNotifier {
 
   func forget() {
     ledger = WatchLedger()
+    delivered = [:]
     save()
   }
 
@@ -106,21 +182,22 @@ enum WatchBackground {
       guard let task = task as? BGAppRefreshTask else { return }
       let work = Task { @MainActor in
         await model.runBackgroundWatch()
-        schedule(enabled: model.settings.values.watchEnabled)
+        schedule(wake: model.nextWatchWake())
         task.setTaskCompleted(success: true)
       }
       task.expirationHandler = { work.cancel() }
     }
   }
 
-  /// Asks iOS for the next check (or cancels it when nothing is watched).
-  static func schedule(enabled: Bool) {
-    guard enabled else {
+  /// Asks iOS for the next check, no earlier than `wake` (the time the rider's next hours open, or a quarter of an hour from
+  /// now while they are open), or cancels it when nothing is watched (`wake` is nil).
+  static func schedule(wake: Date?) {
+    guard let wake else {
       BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
       return
     }
     let request = BGAppRefreshTaskRequest(identifier: identifier)
-    request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+    request.earliestBeginDate = max(wake, Date(timeIntervalSinceNow: 60))
     try? BGTaskScheduler.shared.submit(request)
   }
 }

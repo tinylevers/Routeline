@@ -216,7 +216,7 @@ struct SettingsView: View {
   @ViewBuilder private var notificationsSection: some View {
     @Bindable var settings = model.settings
     Section {
-      Toggle("Notify me about watched routes", isOn: Binding(
+      Toggle("Notify me about my buses", isOn: Binding(
         get: { settings.values.watchEnabled },
         set: { on in
           if on {
@@ -225,13 +225,14 @@ struct SettingsView: View {
             }
           } else {
             settings.values.watchEnabled = false
+            Task { await model.evaluateWatch() }
           }
         }))
       if settings.values.watchEnabled {
         NavigationLink {
-          WatchedRoutesView()
+          MyBusesView()
         } label: {
-          LabeledContent("Routes to watch", value: "\(model.watchedCount)")
+          LabeledContent("My buses", value: "\(model.watchRuleCount)")
         }
         Toggle("A bus is running late", isOn: $settings.values.watchLate)
         if settings.values.watchLate {
@@ -250,7 +251,7 @@ struct SettingsView: View {
     } header: {
       Text("Notifications")
     } footer: {
-      Text("Routeline looks at your routes whenever its live data updates while it is open, and now and then in the background when iOS allows it. There is no server behind this, so a notification can come late, or not at all, if iOS does not wake the app. Late means more than \(settings.values.watchLateMinutes) minutes behind the timetable, early more than \(settings.values.watchEarlyMinutes) minutes ahead. Each destination and direction of a route (D2 to Epic Campus, D1 to the hospital) is judged and told on its own.")
+      Text("You choose the buses: a stop, the routes you take from it, and the days and hours. Routeline tells you when one of them is late, early or cancelled, and when the city posts an alert for its route, with one notification for each bus that changes as the bus does and goes away when it has passed. It looks while the app is open and, when iOS allows it, in the background around your hours; there is no server behind this, so iOS decides when that happens, and a notification can come late or not at all. Late means more than \(settings.values.watchLateMinutes) minutes behind the timetable, early more than \(settings.values.watchEarlyMinutes) minutes ahead.")
     }
   }
 
@@ -263,96 +264,6 @@ struct SettingsView: View {
     let components = DateComponents(year: date.value / 10_000, month: date.value / 100 % 100, day: date.value % 100)
     guard let value = Calendar(identifier: .gregorian).date(from: components) else { return "\(date.value)" }
     return value.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(LanguageState.shared.locale))
-  }
-}
-
-/// The routes the rider wants to hear about. A route opens to its destinations, so that one of them (D2 to Epic Campus)
-/// can be watched without the others.
-struct WatchedRoutesView: View {
-  @Environment(AppModel.self) private var model
-
-  var body: some View {
-    List {
-      Section {
-        ForEach(model.orderedRoutes) { route in
-          NavigationLink {
-            WatchedRouteView(routeID: route.id)
-          } label: {
-            HStack(spacing: 12) {
-              RouteBadge(routeID: route.id)
-              Text(route.longName).font(.subheadline).lineLimit(1)
-              Spacer(minLength: 8)
-              Text(summary(route.id)).font(.caption).foregroundStyle(.secondary)
-            }
-          }
-        }
-      } footer: {
-        Text("You are told when a bus on one of these routes is late or early, or when the city posts a detour or alert for it. Open a route to watch only some of its destinations.")
-      }
-    }
-    .navigationTitle(L10n.string("Routes to watch"))
-    .navigationBarTitleDisplayMode(.inline)
-    .notificationsDeniedAlert()
-  }
-
-  private func summary(_ id: String) -> String {
-    if model.isWatchingWhole(route: id) { return L10n.string("All destinations") }
-    let count = model.settings.values.watchedLines.filter { $0.routeID == id }.count
-    return count == 0 ? "" : L10n.string("\(count) destinations")
-  }
-}
-
-/// One route: watch all of it, or choose among its destinations.
-struct WatchedRouteView: View {
-  @Environment(AppModel.self) private var model
-  let routeID: String
-
-  var body: some View {
-    let patterns = model.overlay?.network.patterns(of: routeID) ?? []
-    let whole = model.isWatchingWhole(route: routeID)
-    List {
-      Section {
-        Toggle(isOn: Binding(get: { whole }, set: { on in Task { await model.setWatching(route: routeID, on) } })) {
-          HStack(spacing: 12) {
-            RouteBadge(routeID: routeID)
-            Text("All destinations").font(.subheadline)
-          }
-        }
-      }
-      if patterns.count > 1 {
-        Section {
-          ForEach(patterns) { pattern in
-            let line = WatchLine(routeID: routeID, headsign: pattern.headsign)
-            Toggle(isOn: Binding(get: { model.isWatching(line: line) }, set: { on in Task { await model.setWatching(line: line, on) } })) {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(label(pattern)).font(.subheadline)
-                if let way = way(pattern) { Text(way).font(.caption).foregroundStyle(.secondary) }
-              }
-            }
-            .disabled(whole)
-          }
-        } header: {
-          Text("Destinations")
-        } footer: {
-          Text(whole ? "The whole route is watched, so every destination is." : "Choose the destinations you ride. A late bus on another one stays quiet.")
-        }
-      }
-    }
-    .navigationTitle(model.route(routeID)?.longName ?? routeID)
-    .navigationBarTitleDisplayMode(.inline)
-    .notificationsDeniedAlert()
-  }
-
-  /// "D2 to Epic Campus".
-  private func label(_ pattern: RoutePattern) -> String {
-    let name = (model.route(routeID)?.shortName ?? routeID) + (pattern.number ?? "")
-    return L10n.string("\(name) to \(pattern.destination.prettyHeadsign)")
-  }
-
-  /// "Eastbound", from the feed's direction name.
-  private func way(_ pattern: RoutePattern) -> String? {
-    guard let name = model.overlay?.network.variants(of: routeID).first(where: { $0.direction == pattern.direction })?.directionName, !name.isEmpty else { return nil }
-    return AppModel.compassName(name)
   }
 }
 

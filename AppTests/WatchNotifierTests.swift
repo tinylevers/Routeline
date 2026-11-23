@@ -32,14 +32,64 @@ import Testing
     #expect(text.title != other.title)
   }
 
-  @MainActor @Test func watchedDestinationsAndTheirThresholdsSurviveAReset() {
-    let defaults = UserDefaults(suiteName: "watch-tests-\(UUID().uuidString)")!
+  @MainActor @Test func theRidersBusesSurviveAReset() {
+    let defaults = UserDefaults(suiteName: "routeline-tests-\(UUID().uuidString)")!
     let settings = AppSettings(defaults: defaults)
-    settings.values.watchedLines = [WatchLine(routeID: "D", headsign: "2-EPIC CAMPUS")]
+    let rule = WatchRule(id: "r1", stopID: "1277", routeIDs: ["D"])
+    settings.values.watchRules = [rule]
     settings.values.watchLateMinutes = 10
     settings.reset()
-    #expect(settings.values.watchedLines == [WatchLine(routeID: "D", headsign: "2-EPIC CAMPUS")])
+    #expect(settings.values.watchRules == [rule])
     #expect(settings.values.isWatchingAnything)
+    settings.values.watchRules[0].enabled = false
+    #expect(!settings.values.isWatchingAnything)
+  }
+
+  @Test func theRulesAreSavedAndReadBackWithOldSettingsIgnored() throws {
+    var prefs = Preferences()
+    prefs.watchRules = [WatchRule(id: "r1", stopID: "1277", routeIDs: ["D", "L"], days: [0, 1, 2], startMinute: 450, endMinute: 510)]
+    let data = try JSONEncoder().encode(prefs)
+    #expect(try JSONDecoder().decode(Preferences.self, from: data).watchRules == prefs.watchRules)
+    // Settings saved by an earlier version, which watched whole routes, still load; those routes are simply not carried over.
+    let old = Data(#"{"watchEnabled": true, "watchedRoutes": ["D"], "watchedLines": [{"routeID": "D", "headsign": "2-EPIC CAMPUS"}]}"#.utf8)
+    let loaded = try JSONDecoder().decode(Preferences.self, from: old)
+    #expect(loaded.watchEnabled && loaded.watchRules.isEmpty && !loaded.isWatchingAnything)
+  }
+
+  private func notice(_ kind: WatchNotice.Kind, minutes: Int, headsign: String = "2-EPIC CAMPUS") -> WatchNotice {
+    let scheduled = Date(timeIntervalSince1970: 1_800_000_000)
+    return WatchNotice(
+      id: "r1|t1", ruleID: "r1", stopID: "1277", routeID: "D", headsign: headsign, kind: kind, scheduled: scheduled,
+      expected: scheduled.addingTimeInterval(Double(minutes) * 60), minutes: minutes)
+  }
+
+  @Test func aNoticeNamesTheBusTheStopAndHowFarItIs() {
+    let zone = TimeZone(identifier: "America/Chicago")!
+    let late = WatchNotifier.text(for: notice(.late, minutes: 10), routeName: "D", stopName: "N Sherman at Melrose", zone: zone)
+    #expect(late.title == "D2 · 10 min late")
+    #expect(late.body.hasPrefix("Epic Campus\nN Sherman at Melrose · due "))
+    let early = WatchNotifier.text(for: notice(.early, minutes: -3), routeName: "D", stopName: "N Sherman at Melrose", zone: zone)
+    #expect(early.title == "D2 · 3 min early")
+    let cancelled = WatchNotifier.text(for: notice(.cancelled, minutes: 0), routeName: "D", stopName: "N Sherman at Melrose", zone: zone)
+    #expect(cancelled.title == "D2 · cancelled")
+    #expect(!cancelled.body.contains("due"))
+    #expect(late.title != early.title && late.title != cancelled.title)
+  }
+
+  @Test func aNoticeWithoutAPatternNumberOrDestinationStillReads() {
+    let zone = TimeZone(identifier: "America/Chicago")!
+    let plain = WatchNotifier.text(for: notice(.late, minutes: 6, headsign: ""), routeName: "J", stopName: "Capitol Square", zone: zone)
+    #expect(plain.title == "J · 6 min late")
+    #expect(plain.body.hasPrefix("Capitol Square · due "))
+  }
+
+  @Test func daysAreWordedForTheRidersWeek() {
+    #expect(WatchRuleText.days([0, 1, 2, 3, 4]) == L10n.string("Weekdays"))
+    #expect(WatchRuleText.days([6, 5]) == L10n.string("Weekends"))
+    #expect(WatchRuleText.days([0, 1, 2, 3, 4, 5, 6]) == L10n.string("Every day"))
+    #expect(WatchRuleText.days([]) == L10n.string("No days"))
+    #expect(WatchRuleText.days([0, 2]).contains(","))
+    #expect(WatchRuleText.shortDay(0) != WatchRuleText.shortDay(1))
   }
 
   @Test func aThresholdOutsideTheChoicesFallsBackToTheDefault() throws {
@@ -62,13 +112,13 @@ import Testing
     #expect(text.body.contains("J"))
   }
 
-  @MainActor @Test func watchedRoutesSurviveResettingSettings() {
-    let defaults = UserDefaults(suiteName: "watch-tests-\(UUID().uuidString)")!
+  @MainActor @Test func switchingNotificationsOffIsPartOfAReset() {
+    let defaults = UserDefaults(suiteName: "routeline-tests-\(UUID().uuidString)")!
     let settings = AppSettings(defaults: defaults)
-    settings.values.watchedRoutes = ["A", "J"]
+    settings.values.watchRules = [WatchRule(id: "r1", stopID: "1277")]
     settings.values.watchEnabled = true
     settings.reset()
-    #expect(settings.values.watchedRoutes == ["A", "J"])
+    #expect(settings.values.watchRules.count == 1)
     #expect(!settings.values.watchEnabled)
   }
 }

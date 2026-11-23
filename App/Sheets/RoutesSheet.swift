@@ -76,7 +76,6 @@ struct RoutesSheet: View {
                 if model.alertRouteIDs.contains(route.id) {
                   Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel(Text("Alert"))
                 }
-                if model.isWatching(route: route.id) { Image(systemName: "bell.fill").font(.caption2).foregroundStyle(.orange) }
                 Spacer(minLength: 4)
                 count(route: route.id, direction: nil)
               }
@@ -118,14 +117,6 @@ struct RoutesSheet: View {
       Toggle("Show \(route.shortName) on the map", isOn: Binding(
         get: { !hidden }, set: { model.settings.setRoute(route.id, hidden: !$0) }))
         .labelsHidden()
-    }
-    .swipeActions(edge: .trailing) {
-      Button {
-        Task { await model.setWatching(route: route.id, !model.isWatching(route: route.id)) }
-      } label: {
-        model.isWatching(route: route.id) ? Label("Stop watching", systemImage: "bell.slash") : Label("Watch", systemImage: "bell")
-      }
-      .tint(.blue)
     }
     .swipeActions(edge: .leading) {
       Button {

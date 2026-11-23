@@ -57,11 +57,11 @@ enum DelayDetail: String, CaseIterable, Identifiable {
 
 /// How often the arrival predictions (160 KB each) are fetched while a stop, a bus, the planner or a list needs them.
 enum PredictionRefresh: String, Codable, CaseIterable, Identifiable {
-  /// Every minute for a stop, a bus, the planner or watched routes and every two minutes otherwise; on mobile data with
+  /// Every minute for a stop, a bus, the planner or while the hours of the rider's buses are open and every two minutes otherwise; on mobile data with
   /// "Save mobile data" on, twice and (in Low Data Mode) four times as long.
   case automatic
   case every30Seconds, everyMinute, everyTwoMinutes, everyFiveMinutes
-  /// Only when a stop or bus opens or the rider pulls the list down (watched routes still every five minutes).
+  /// Only when a stop or bus opens or the rider pulls the list down (the rider's buses still every five minutes during their hours).
   case manual
   var id: String { rawValue }
 
@@ -149,12 +149,10 @@ struct Preferences: Codable, Equatable {
   var favoriteRoutes: [String] = []
   var recentStops: [String] = []
 
-  // Notifications about watched routes
+  // Notifications about the rider's own buses
   var watchEnabled = false
-  /// Routes watched in every direction and destination.
-  var watchedRoutes: [String] = []
-  /// Single destinations watched on their own ("D2 to Epic Campus").
-  var watchedLines: [WatchLine] = []
+  /// The buses the rider wants to hear about: a stop, its routes, the days and the hours they take them.
+  var watchRules: [WatchRule] = []
   /// How far from the timetable a bus has to be, in minutes, to be told about it.
   var watchLateMinutes = 5
   var watchEarlyMinutes = 2
@@ -165,8 +163,8 @@ struct Preferences: Codable, Equatable {
   static let watchLateChoices = [3, 5, 10, 15]
   static let watchEarlyChoices = [1, 2, 3, 5]
 
-  /// True when any route, or any single destination, is watched.
-  var isWatchingAnything: Bool { !watchedRoutes.isEmpty || !watchedLines.isEmpty }
+  /// True when any of the rider's buses is switched on.
+  var isWatchingAnything: Bool { watchRules.contains { $0.enabled } }
 
   // Last map position
   var lastLatitude: Double?
@@ -219,8 +217,7 @@ struct Preferences: Codable, Equatable {
     favoriteRoutes = value(.favoriteRoutes, d.favoriteRoutes)
     recentStops = value(.recentStops, d.recentStops)
     watchEnabled = value(.watchEnabled, d.watchEnabled)
-    watchedRoutes = value(.watchedRoutes, d.watchedRoutes)
-    watchedLines = value(.watchedLines, d.watchedLines)
+    watchRules = value(.watchRules, d.watchRules)
     watchLateMinutes = Self.watchLateChoices.contains(value(.watchLateMinutes, d.watchLateMinutes)) ? value(.watchLateMinutes, d.watchLateMinutes) : 5
     watchEarlyMinutes = Self.watchEarlyChoices.contains(value(.watchEarlyMinutes, d.watchEarlyMinutes)) ? value(.watchEarlyMinutes, d.watchEarlyMinutes) : 2
     watchLate = value(.watchLate, d.watchLate)
@@ -239,7 +236,7 @@ struct Preferences: Codable, Equatable {
     case walkSpeed, maxWalkMeters, maxTransfers, transferSeconds, accessibleOnly, journeySort, reminderLeadMinutes
     case savedPlaces, savedTrips, recentTrips
     case hiddenRoutes, favoriteStops, favoriteRoutes, recentStops
-    case watchEnabled, watchedRoutes, watchedLines, watchLateMinutes, watchEarlyMinutes, watchLate, watchEarly, watchAlerts
+    case watchEnabled, watchRules, watchLateMinutes, watchEarlyMinutes, watchLate, watchEarly, watchAlerts
     case lastLatitude, lastLongitude, lastZoom
   }
 }

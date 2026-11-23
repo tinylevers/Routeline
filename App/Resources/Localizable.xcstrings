@@ -3530,28 +3530,6 @@
         }
       }
     },
-    "Notify me about watched routes": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "監視している路線を通知"
-          }
-        }
-      }
-    },
-    "Routes to watch": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "監視する路線"
-          }
-        }
-      }
-    },
     "A bus is running late": {
       "extractionState": "manual",
       "localizations": {
@@ -3596,17 +3574,6 @@
         }
       }
     },
-    "Routeline looks at your routes whenever its live data updates while it is open, and now and then in the background when iOS allows it. There is no server behind this, so a notification can come late, or not at all, if iOS does not wake the app. Late means more than 5 minutes behind the timetable, early more than 2 minutes ahead.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routeline は，アプリを開いている間はライブデータが更新されるたびに，バックグラウンドでは iOS が許可したときに時々，選んだ路線を確認します．サーバーを使わないため，iOS がアプリを起動しない場合は通知が遅れたり届かなかったりします．「遅れ」は時刻表より5分超，「早い」は2分超です．"
-          }
-        }
-      }
-    },
     "Notifications are turned off": {
       "extractionState": "manual",
       "localizations": {
@@ -3647,28 +3614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "これらの路線が遅れたり早く走ったとき，または市が迂回や警報を出したときにお知らせします．"
-          }
-        }
-      }
-    },
-    "Stop watching": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "監視をやめる"
-          }
-        }
-      }
-    },
-    "Watch": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "監視する"
           }
         }
       }
@@ -3958,17 +3903,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "方向や行き先を選びます"
-          }
-        }
-      }
-    },
-    "All destinations": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべての行き先"
           }
         }
       }
@@ -4974,13 +4908,13 @@
         }
       }
     },
-    "160 KB each time, most of what the app downloads. Automatic: every minute while a stop, a bus or the planner is open or a route is watched, every two minutes for lists and a focused route. Manual: only when a stop or bus opens or you pull the stop's list down; watched routes are still checked every five minutes.": {
+    "160 KB each time, most of what the app downloads. Automatic: every minute while a stop, a bus or the planner is open or while the hours of one of your buses are open, every two minutes for lists and a focused route. Manual: only when a stop or bus opens or you pull the stop's list down; your buses are still checked every five minutes during their hours.": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1回160 KB で，アプリの通信量の大半を占めます．「自動」は，バス停，バス，乗換案内を開いている間と路線を監視している間は1分ごと，一覧や路線の絞り込みでは2分ごとです．「手動」は，バス停かバスを開いたときと，バス停の一覧を下に引いたときだけで，監視中の路線は5分ごとに確認します．"
+            "value": "1回160 KB で，アプリの通信量の大半を占めます．「自動」は，バス停，バス，乗換案内を開いている間と，自分の便の時間帯の間は1分ごと，一覧や路線の絞り込みでは2分ごとです．「手動」は，バス停かバスを開いたときと，バス停の一覧を下に引いたときだけで，自分の便は時間帯の間，5分ごとに確認します．"
           }
         }
       }
@@ -5249,35 +5183,6 @@
         }
       }
     },
-    "%lld destinations": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 件の行き先"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld destination"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld destinations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Destinations": {
       "extractionState": "manual",
       "localizations": {
@@ -5307,28 +5212,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "乗る行き先を選んでください．ほかの行き先のバスが遅れても通知しません．"
-          }
-        }
-      }
-    },
-    "You are told when a bus on one of these routes is late or early, or when the city posts a detour or alert for it. Open a route to watch only some of its destinations.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これらの路線のバスが遅れたり早く走ったとき，または市が迂回や警報を出したときにお知らせします．路線を開くと，一部の行き先だけを監視できます．"
-          }
-        }
-      }
-    },
-    "Routeline looks at your routes whenever its live data updates while it is open, and now and then in the background when iOS allows it. There is no server behind this, so a notification can come late, or not at all, if iOS does not wake the app. Late means more than %lld minutes behind the timetable, early more than %lld minutes ahead. Each destination and direction of a route (D2 to Epic Campus, D1 to the hospital) is judged and told on its own.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routeline は，アプリを開いている間はライブデータが更新されるたびに，バックグラウンドでは iOS が許可したときに時々，選んだ路線を確認します．サーバーを使わないため，iOS がアプリを起動しない場合は通知が遅れたり届かなかったりします．「遅れ」は時刻表より%1$lld分超，「早い」は%2$lld分超です．路線の行き先と方向（D2 のエピック・キャンパス行き，D1 の病院行きなど）ごとに判定して通知します．"
           }
         }
       }
@@ -5461,6 +5344,226 @@
           "stringUnit": {
             "state": "translated",
             "value": "土日"
+          }
+        }
+      }
+    },
+    "Notify me about my buses": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の便の通知"
+          }
+        }
+      }
+    },
+    "My buses": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の便"
+          }
+        }
+      }
+    },
+    "You choose the buses: a stop, the routes you take from it, and the days and hours. Routeline tells you when one of them is late, early or cancelled, and when the city posts an alert for its route, with one notification for each bus that changes as the bus does and goes away when it has passed. It looks while the app is open and, when iOS allows it, in the background around your hours; there is no server behind this, so iOS decides when that happens, and a notification can come late or not at all. Late means more than %lld minutes behind the timetable, early more than %lld minutes ahead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乗る便を自分で決めます．停留所，そこから乗る路線，曜日と時間帯です．その便が遅れたとき，早く着くとき，運休のとき，その路線に市の運行情報が出たときに知らせます．通知は便ごとに1件で，バスの状況に合わせて更新され，通過すると消えます．アプリを開いている間と，iOS が許したとき，決めた時間帯のまわりでバックグラウンドで確認します．サーバーは使わないので，いつ確認するかは iOS しだいで，通知が遅れたり，届かなかったりすることがあります．遅れは時刻表より%lld分を超えたとき，早着は%lld分を超えたときです．"
+          }
+        }
+      }
+    },
+    "Add a bus": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便を追加"
+          }
+        }
+      }
+    },
+    "Edit bus": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便を編集"
+          }
+        }
+      }
+    },
+    "Delete this bus": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この便を削除"
+          }
+        }
+      }
+    },
+    "A bus is a stop with the routes, days and hours you take it. You are told about the buses that call there in those hours, and about nothing else.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便とは，停留所と，そこから乗る路線，曜日，時間帯のことです．その時間帯にそこに停まるバスについてだけ，知らせます．"
+          }
+        }
+      }
+    },
+    "On": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        }
+      }
+    },
+    "Every day": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎日"
+          }
+        }
+      }
+    },
+    "No days": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曜日なし"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停留所"
+          }
+        }
+      }
+    },
+    "Days": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曜日"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間帯"
+          }
+        }
+      }
+    },
+    "Save": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "You are told about the buses that call at the stop between these times, from half an hour before the first one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この時間帯にその停留所に停まるバスについて，最初の1台の30分前から知らせます．"
+          }
+        }
+      }
+    },
+    "The end has to be after the start.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了は開始より後にしてください．"
+          }
+        }
+      }
+    },
+    "Choose the routes you take from this stop. With none chosen, every route that calls here counts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この停留所から乗る路線を選びます．何も選ばなければ，ここに停まるすべての路線が対象です．"
+          }
+        }
+      }
+    },
+    "cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運休"
+          }
+        }
+      }
+    },
+    "%@ · timetable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 時刻表 %@"
+          }
+        }
+      }
+    },
+    "%@ · due %@, timetable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 到着予定 %@（時刻表 %@）"
           }
         }
       }

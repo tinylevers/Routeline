@@ -155,16 +155,22 @@ The author's general workspace rules (outside this repository) apply too; this f
     stops ringed (`StopCodes.find` reads "Stop 7253" out of the alert text, because alerts carry no stop ids) or the late
     and early buses of the delay rows. `Preferences.focusStyle` hides the rest or fades it. Arrows (`route-arrows`,
     `journey-arrows`) show the way buses run; a journey on the map hides everything but itself and the buses of its trips.
-  - Notifications: `Sources/RoutelineCore/Watch.swift` (`WatchEvaluator`, `WatchLedger`: late and early are judged per route,
-    destination and way (`BusDelay.headsign` / `directionName`), so a late D2 and an early D1 are two messages that name
-    their destination, not "D is late" and "D is early"; a whole route (`watchedRoutes`) or single destinations
-    (`watchedLines`, `WatchLine`) are watched; late and early after `watchLateMinutes` (3, 5, 10, 15) and `watchEarlyMinutes`
-    (1, 2, 3, 5); alerts belong to a route and reach a rider watching any destination of it; each is announced once, and
-    late/early again after 45 min; the title is the route and the minutes ("D2 · 10 min late"); the body has the destination, then the way and
-    the number of buses, each on its own line; no sentences and no emoji: the colour is in a small picture on the right
-    (`NotificationBadge`: route colour with its name, a red or blue band with ±minutes)),
-    `App/Watch/WatchNotifier.swift` (local notifications, `BGAppRefreshTask` `dev.kosuke.routeline.watch`). Best effort:
-    iOS decides when a background refresh runs.
+  - Notifications ("My buses", Settings > Notifications > My buses): `Sources/RoutelineCore/CommuteWatch.swift`. A rider's bus is a
+    `WatchRule`: a stop, the routes taken from it (none = all), the days and the hours (minutes after midnight). Only trips that
+    call at the stop inside those hours are told about (`CommuteWatch.notices`, from `Arrivals.upcoming`): late after
+    `watchLateMinutes` (3, 5, 10, 15), early after `watchEarlyMinutes` (1, 2, 3, 5), or cancelled, and only while a bus is on the
+    trip (a trip the feed knows nothing about is not mentioned). A rule is open from 30 minutes before its first bus until 20 minutes
+    after its last (`WatchRule.isOpen`); outside that nothing is fetched for notifications and nothing is said. `CommuteWatch.plan`
+    decides what to show: one notification per bus (identifier `routeline.watch.<rule>|<trip>`), shown as new while fewer than 3 are
+    up, replaced quietly (passive, no banner, no sound: `userInfo["refresh"]`) when the minutes move by 2 or more or the kind
+    changes, and taken away when the bus recovers or has gone, so that opening the app after a while never shows a pile. City alerts
+    for the routes of the rules that are open are told once (`WatchEvaluator`, `WatchLedger`). The title is the route with its
+    pattern number and the minutes ("D2 · 10 min late"), the body the destination and then the stop with the due and timetable
+    times. Rules and thresholds are in `Preferences` (`watchRules`; settings saved by earlier versions that watched whole routes
+    load and are dropped). `App/Watch/WatchNotifier.swift` delivers them as local notifications; `BGAppRefreshTask`
+    `dev.kosuke.routeline.watch` is asked to wake the app when the next hours open (`AppModel.nextWatchWake`). Best effort: iOS
+    decides when a background refresh runs, so the app must not promise a notification in time. No server: reliable delivery is a
+    later, paid feature (APNs).
   - `App/Settings/`: `Preferences.swift` (all user options as one tolerant Codable value, decoding falls back to
     defaults per key), `AppSettings.swift` (observable store in UserDefaults, favourites, recents, reset).
   - `App/Map/`: `MapContainer.swift` (UIViewRepresentable and `MapCoordinator`: applies `MapState` diffs, camera,
@@ -224,7 +230,7 @@ The author's general workspace rules (outside this repository) apply too; this f
     earliest arrival, with walking access and footpath transfers, live delays applied to buses that report; a second
     scan finds the buses after the first journey's), `Journey.swift` (journey, legs, polylines along the route shape).
   - `Sources/RoutelineCore/RouteNetwork.swift` (routes per stop, stops and destinations per route and direction),
-    `StopCodes.swift`, `Watch.swift`.
+    `StopCodes.swift`, `Watch.swift` (alerts), `CommuteWatch.swift`.
   - `Sources/RoutelineCore/ServiceStatus.swift` (per-route and per-bus delays, cancelled trips, trips without a position),
     `Geometry.swift` (distances, nearest point on a line, bus-to-route distance), `Arrivals.swift` (stop board, remaining
     stops of a trip).
@@ -332,7 +338,7 @@ The author's general workspace rules (outside this repository) apply too; this f
   lists show the most common ones. A recording that covers only a weekend does not contain the weekday-only trips.
 - Notifications are local only (no server, no paid account): they depend on the app running or on iOS granting a
   background refresh, which is usually every 15 minutes to a few hours and not at all for an app that is rarely opened.
-  Real push needs the paid Developer Program (APNs) or a relay such as ntfy fed by the collector; neither is built.
+  Real push needs the paid Developer Program (APNs) and a server; it is planned as a paid feature after the first release.
 - Bus markers trail the real bus by up to one update interval plus the feed's own latency.
 - Versions: `0.MINOR.PATCH` (semantic versioning; the project is below 1.0). A batch of fixes gets the next patch
   (0.3.0 to 0.3.1) and a new feature or a visible change gets the next minor (0.3.x to 0.4.0); both are tagged `vX.Y.Z`

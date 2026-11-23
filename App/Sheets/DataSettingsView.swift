@@ -30,7 +30,7 @@ struct DataSettingsView: View {
       } header: {
         Text("Arrival predictions")
       } footer: {
-        Text("160 KB each time, most of what the app downloads. Automatic: every minute while a stop, a bus or the planner is open or a route is watched, every two minutes for lists and a focused route. Manual: only when a stop or bus opens or you pull the stop's list down; watched routes are still checked every five minutes.")
+        Text("160 KB each time, most of what the app downloads. Automatic: every minute while a stop, a bus or the planner is open or while the hours of one of your buses are open, every two minutes for lists and a focused route. Manual: only when a stop or bus opens or you pull the stop's list down; your buses are still checked every five minutes during their hours.")
       }
 
       Section {

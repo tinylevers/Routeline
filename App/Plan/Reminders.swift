@@ -10,7 +10,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([.banner, .sound])
+    // A notice that only changes (the delay of a bus moved) is updated in the list without a banner or a sound.
+    if notification.request.content.userInfo["refresh"] as? Bool == true {
+      completionHandler([.list])
+    } else {
+      completionHandler([.banner, .sound])
+    }
   }
 }
 
