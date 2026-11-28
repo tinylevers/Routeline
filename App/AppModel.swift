@@ -1287,6 +1287,16 @@ final class AppModel {
     return true
   }
 
+  /// Turns notifications about the rider's buses on (asking for permission the first time) or off, and takes down what is up.
+  func setWatchEnabled(_ on: Bool) async {
+    if on {
+      _ = await allowWatching()
+    } else {
+      settings.values.watchEnabled = false
+      await evaluateWatch()
+    }
+  }
+
   /// Adds one of the rider's buses, or changes one; the first time, asks for permission to send notifications. False when
   /// it was refused.
   func saveRule(_ rule: WatchRule) async -> Bool {

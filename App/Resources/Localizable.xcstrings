@@ -5567,6 +5567,50 @@
           }
         }
       }
+    },
+    "Tell me when": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知する条件"
+          }
+        }
+      }
+    },
+    "A cancelled bus is always told.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運休は，つねに通知します．"
+          }
+        }
+      }
+    },
+    "The icon opens the notification settings: the buses you take, and when you want to hear about them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンから通知の設定を開きます．乗る便と，通知してほしい条件を決めます．"
+          }
+        }
+      }
+    },
+    "Notification settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知の設定"
+          }
+        }
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ struct SettingsView: View {
   @State private var refreshing = false
   @State private var refreshMessage: LocalizedStringKey?
   @State private var showingDataSettings = false
+  @State private var showingNotificationSettings = false
 
   /// The two stored switches as one choice: off, minutes, or minutes with the timetable's time.
   private var delayDetailBinding: Binding<DelayDetail> {
@@ -201,6 +202,7 @@ struct SettingsView: View {
       .navigationTitle(L10n.string("Settings"))
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(isPresented: $showingDataSettings) { DataSettingsView() }
+      .navigationDestination(isPresented: $showingNotificationSettings) { NotificationSettingsView() }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { if model.isWide { model.sheet = nil } else { dismiss() } } } }
       .confirmationDialog(Text(L10n.string("Reset all settings?")), isPresented: $confirmReset, titleVisibility: .visible) {
         Button("Reset settings", role: .destructive) { model.settings.reset() }
@@ -216,42 +218,24 @@ struct SettingsView: View {
   @ViewBuilder private var notificationsSection: some View {
     @Bindable var settings = model.settings
     Section {
-      Toggle("Notify me about my buses", isOn: Binding(
-        get: { settings.values.watchEnabled },
-        set: { on in
-          if on {
-            Task {
-              if await WatchNotifier.authorize() { settings.values.watchEnabled = true } else { model.notificationsDenied = true }
-            }
-          } else {
-            settings.values.watchEnabled = false
-            Task { await model.evaluateWatch() }
-          }
-        }))
-      if settings.values.watchEnabled {
-        NavigationLink {
-          MyBusesView()
-        } label: {
-          LabeledContent("My buses", value: "\(model.watchRuleCount)")
+      // The icon opens the detailed settings (the buses you take, and when to be told), as it does for mobile data.
+      HStack(spacing: 10) {
+        Text("Notify me about my buses")
+        Button { showingNotificationSettings = true } label: {
+          Image(systemName: "slider.horizontal.3").font(.body).foregroundStyle(Color.accentColor).frame(width: 32, height: 32)
         }
-        Toggle("A bus is running late", isOn: $settings.values.watchLate)
-        if settings.values.watchLate {
-          Picker("Late after", selection: $settings.values.watchLateMinutes) {
-            ForEach(Preferences.watchLateChoices, id: \.self) { Text("\($0) min").tag($0) }
-          }
-        }
-        Toggle("A bus is running early", isOn: $settings.values.watchEarly)
-        if settings.values.watchEarly {
-          Picker("Early after", selection: $settings.values.watchEarlyMinutes) {
-            ForEach(Preferences.watchEarlyChoices, id: \.self) { Text("\($0) min").tag($0) }
-          }
-        }
-        Toggle("A detour or other alert", isOn: $settings.values.watchAlerts)
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text("Notification settings"))
+        Spacer(minLength: 8)
+        Toggle("Notify me about my buses", isOn: Binding(
+          get: { settings.values.watchEnabled },
+          set: { on in Task { await model.setWatchEnabled(on) } }))
+          .labelsHidden()
       }
     } header: {
       Text("Notifications")
     } footer: {
-      Text("You choose the buses: a stop, the routes you take from it, and the days and hours. Routeline tells you when one of them is late, early or cancelled, and when the city posts an alert for its route, with one notification for each bus that changes as the bus does and goes away when it has passed. It looks while the app is open and, when iOS allows it, in the background around your hours; there is no server behind this, so iOS decides when that happens, and a notification can come late or not at all. Late means more than \(settings.values.watchLateMinutes) minutes behind the timetable, early more than \(settings.values.watchEarlyMinutes) minutes ahead.")
+      Text("The icon opens the notification settings: the buses you take, and when you want to hear about them.")
     }
   }
 

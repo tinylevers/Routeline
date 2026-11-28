@@ -62,11 +62,14 @@ struct BusSheet: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(vehicle.tripID.isEmpty ? L10n.string("Not on a trip") : model.headsign(of: vehicle.tripID).prettyHeadsign)
             .font(.title3.weight(.semibold)).lineLimit(2)
-          HStack(spacing: 6) {
-            Text("Bus \(vehicle.vehicleID)")
-            if let age = positionAge(vehicle) { Text("· \(age)") }
+          // Every second: the age of the position is a clock, not something to compute once when the sheet opens.
+          TimelineView(.periodic(from: .now, by: 1)) { context in
+            HStack(spacing: 6) {
+              Text("Bus \(vehicle.vehicleID)")
+              if let age = positionAge(vehicle, at: context.date) { Text("· \(age)").monospacedDigit() }
+            }
+            .font(.footnote).foregroundStyle(.secondary)
           }
-          .font(.footnote).foregroundStyle(.secondary)
           if let seconds = model.vehicleDelays[vehicle.id], let label = TimeText.delay(Int(seconds.rounded())) {
             // How far this bus is from its timetable right now.
             Label(label, systemImage: "dot.radiowaves.left.and.right").font(.footnote.weight(.semibold)).foregroundStyle(tripDelayColor(Int(seconds.rounded())))
@@ -120,9 +123,9 @@ struct BusSheet: View {
     return parts.joined(separator: " · ")
   }
 
-  private func positionAge(_ vehicle: VehicleSample) -> String? {
+  private func positionAge(_ vehicle: VehicleSample, at now: Date) -> String? {
     guard let timestamp = vehicle.timestamp else { return nil }
-    let seconds = max(0, Int(Date().timeIntervalSince(timestamp)))
+    let seconds = max(0, Int(now.timeIntervalSince(timestamp)))
     return L10n.string("position \(seconds) s old")
   }
 }

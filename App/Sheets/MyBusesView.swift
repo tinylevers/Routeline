@@ -1,36 +1,88 @@
 import RoutelineCore
 import SwiftUI
 
-/// The buses the rider wants to hear about: each is a stop, the routes they take from it, and the days and hours they take
-/// them. Only the buses that call at that stop in those hours are ever told about.
-struct MyBusesView: View {
+/// Settings > Notifications > the icon next to "Notify me about my buses": the buses the rider takes (each a stop, the routes
+/// they take from it, and the days and hours), and when to be told about them. Only the buses that call at a stop in those
+/// hours are ever told about.
+struct NotificationSettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var editing: WatchRule?
 
   var body: some View {
-    let rules = model.settings.values.watchRules
-    List {
+    @Bindable var settings = model.settings
+    let rules = settings.values.watchRules
+    Form {
       Section {
-        ForEach(rules) { rule in
-          Button { editing = rule } label: { MyBusRow(rule: rule) }
-            .buttonStyle(.plain)
-        }
-        .onDelete { offsets in
-          for index in offsets { model.deleteRule(rules[index].id) }
-        }
-        Button { editing = WatchRule(stopID: "") } label: {
-          Label("Add a bus", systemImage: "plus.circle.fill")
-        }
+        Toggle("Notify me about my buses", isOn: Binding(
+          get: { settings.values.watchEnabled },
+          set: { on in Task { await model.setWatchEnabled(on) } }))
       } footer: {
-        Text("A bus is a stop with the routes, days and hours you take it. You are told about the buses that call there in those hours, and about nothing else.")
+        Text("You choose the buses: a stop, the routes you take from it, and the days and hours. Routeline tells you when one of them is late, early or cancelled, and when the city posts an alert for its route, with one notification for each bus that changes as the bus does and goes away when it has passed. It looks while the app is open and, when iOS allows it, in the background around your hours; there is no server behind this, so iOS decides when that happens, and a notification can come late or not at all. Late means more than \(settings.values.watchLateMinutes) minutes behind the timetable, early more than \(settings.values.watchEarlyMinutes) minutes ahead.")
+      }
+
+      if settings.values.watchEnabled {
+        Section {
+          ForEach(rules) { rule in
+            Button { editing = rule } label: { MyBusRow(rule: rule) }
+              .buttonStyle(.plain)
+          }
+          .onDelete { offsets in
+            for index in offsets { model.deleteRule(rules[index].id) }
+          }
+          Button { editing = WatchRule(stopID: "") } label: {
+            Label("Add a bus", systemImage: "plus.circle.fill")
+          }
+        } header: {
+          Text("My buses")
+        } footer: {
+          Text("A bus is a stop with the routes, days and hours you take it. You are told about the buses that call there in those hours, and about nothing else.")
+        }
+
+        Section {
+          Toggle("A bus is running late", isOn: $settings.values.watchLate)
+          if settings.values.watchLate {
+            Picker("Late after", selection: $settings.values.watchLateMinutes) {
+              ForEach(Preferences.watchLateChoices, id: \.self) { Text("\($0) min").tag($0) }
+            }
+          }
+          Toggle("A bus is running early", isOn: $settings.values.watchEarly)
+          if settings.values.watchEarly {
+            Picker("Early after", selection: $settings.values.watchEarlyMinutes) {
+              ForEach(Preferences.watchEarlyChoices, id: \.self) { Text("\($0) min").tag($0) }
+            }
+          }
+          Toggle("A detour or other alert", isOn: $settings.values.watchAlerts)
+        } header: {
+          Text("Tell me when")
+        } footer: {
+          Text("A cancelled bus is always told.")
+        }
       }
     }
-    .navigationTitle(L10n.string("My buses"))
+    .navigationTitle(L10n.string("Notifications"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $editing) { rule in
       WatchRuleEditor(rule: rule, isNew: !rules.contains { $0.id == rule.id })
     }
     .notificationsDeniedAlert()
+  }
+}
+
+/// A stop's name with the way its buses go. Two stops of one name on either side of a street are told apart by it.
+private struct StopLine: View {
+  let stop: Stop?
+  var fallback = ""
+  var showsCode = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(stop?.name ?? fallback).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(2)
+      HStack(spacing: 8) {
+        if let side = Compass.bound(stop?.facing) { Label(side, systemImage: Compass.symbol(stop?.facing)) }
+        if showsCode, let code = stop?.code { Text(code) }
+      }
+      .font(.caption).foregroundStyle(.secondary)
+    }
   }
 }
 
@@ -42,7 +94,7 @@ private struct MyBusRow: View {
     let routes = rule.routeIDs.isEmpty ? (model.routesByStop[rule.stopID] ?? []) : rule.routeIDs
     HStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(model.schedule?.stops[rule.stopID]?.name ?? rule.stopID).font(.subheadline.weight(.medium)).lineLimit(2)
+        StopLine(stop: model.schedule?.stops[rule.stopID], fallback: rule.stopID)
         HStack(spacing: 4) {
           ForEach(routes.prefix(6), id: \.self) { RouteBadge(routeID: $0, compact: true) }
           if routes.count > 6 { Text(verbatim: "+\(routes.count - 6)").font(.caption).foregroundStyle(.secondary) }
@@ -175,10 +227,7 @@ struct WatchRuleEditor: View {
             query = ""
           } label: {
             HStack(spacing: 8) {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(stop.name).font(.subheadline).foregroundStyle(.primary).lineLimit(2)
-                Text(stop.code).font(.caption).foregroundStyle(.secondary)
-              }
+              StopLine(stop: stop, showsCode: true)
               Spacer(minLength: 8)
               ForEach((model.routesByStop[stop.id] ?? []).prefix(4), id: \.self) { RouteBadge(routeID: $0, compact: true) }
             }
@@ -186,7 +235,7 @@ struct WatchRuleEditor: View {
         }
       } else {
         HStack {
-          Text(model.schedule?.stops[rule.stopID]?.name ?? rule.stopID).font(.subheadline.weight(.medium))
+          StopLine(stop: model.schedule?.stops[rule.stopID], fallback: rule.stopID, showsCode: true)
           Spacer()
           Button("Change") {
             rule.stopID = ""
@@ -220,7 +269,7 @@ struct WatchRuleEditor: View {
   // MARK: Routes
 
   @ViewBuilder private var routesSection: some View {
-    let routes = model.routesByStop[rule.stopID] ?? []
+    let routes = (model.routesByStop[rule.stopID] ?? []).sorted { (model.route($0)?.shortName ?? $0).localizedStandardCompare(model.route($1)?.shortName ?? $1) == .orderedAscending }
     Section {
       ForEach(routes, id: \.self) { id in
         let selected = rule.routeIDs.contains(id)
