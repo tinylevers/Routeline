@@ -194,7 +194,7 @@ struct SettingsView: View {
         }
 
         Section {
-          NavigationLink("Licences") { LicensesView() }
+          NavigationLink("About") { AboutView() }
           LabeledContent("Version", value: Self.version)
           Button("Reset settings", role: .destructive) { confirmReset = true }
         }

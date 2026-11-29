@@ -47,8 +47,9 @@ struct LicenseEntry: Identifiable, Hashable {
   }
 }
 
-/// Settings > Licences: the privacy policy and support pages, the data credits and the licence of everything the app contains.
-struct LicensesView: View {
+/// Settings > About: the privacy policy and support pages, the data credits and, as its own section, the licence of everything
+/// the app contains.
+struct AboutView: View {
   var body: some View {
     List {
       Section {
@@ -85,7 +86,7 @@ struct LicensesView: View {
           }
         }
       } header: {
-        Text("Software and fonts")
+        Text("Licences")
       } footer: {
         VStack(alignment: .leading, spacing: 8) {
           Link("Source code", destination: WebLinks.sourceCode)
@@ -101,7 +102,7 @@ struct LicensesView: View {
         }
       }
     }
-    .navigationTitle(L10n.string("Licences"))
+    .navigationTitle(L10n.string("About"))
     .navigationBarTitleDisplayMode(.inline)
   }
 }

@@ -2,7 +2,7 @@
 
 Routeline's own code is under the GNU General Public License, version 3 (`LICENSE`, Copyright (c) 2026 Kosuke Satake). The material below belongs to
 others and keeps its own terms. Everything that ships in the app is also listed, with its full licence text, in
-Settings > Licences (the texts are `App/Resources/Licenses/*.txt`; `LicenseTests` checks that each one is present).
+Settings > About, in the Licences section (the texts are `App/Resources/Licenses/*.txt`; `LicenseTests` checks that each one is present).
 
 No copyleft licence (GPL, AGPL, LGPL) and no non-commercial or no-derivatives licence (CC BY-NC, CC BY-ND) is used. Apple's
 own frameworks (SwiftUI, MapKit, CoreLocation, Swift Charts, UserNotifications, BackgroundTasks) are part of the system and
@@ -21,7 +21,7 @@ need no entry.
 | Map data | `data/maps/madison.pmtiles` (not in the repository; built by `tools/fetch_basemap.sh`) | © OpenStreetMap contributors, Open Database Licence 1.0; tiles from a Protomaps build |
 | Timetable and live feeds | City of Madison, WI, Metro Transit | Terms in the feed's `terms_of_use.txt`, summarised in `docs/data-sources.md`; not in the repository |
 
-The app shows the OpenStreetMap and City of Madison credits in Settings, in Settings > Licences and on the map.
+The app shows the OpenStreetMap and City of Madison credits in Settings, in Settings > About and on the map.
 
 ## Used to build and test, not shipped
 

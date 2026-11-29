@@ -4442,17 +4442,6 @@
         }
       }
     },
-    "Software and fonts": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ソフトウェアとフォント"
-          }
-        }
-      }
-    },
     "OpenStreetMap": {
       "extractionState": "manual",
       "localizations": {
@@ -5659,6 +5648,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "サポート"
+          }
+        }
+      }
+    },
+    "About": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリについて"
           }
         }
       }

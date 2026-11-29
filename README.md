@@ -212,7 +212,7 @@ xcodebuild test -project Routeline.xcodeproj -scheme Routeline \
 
 Routeline is free software under the GNU General Public License, version 3 (GPL-3.0): Copyright (c) 2026 Kosuke Satake (see
 [LICENSE](LICENSE)). The libraries, fonts and map styles it contains, and the data it uses, have their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md), and
-Settings > Licences inside the app. The city's data terms are summarised in `docs/data-sources.md`.
+Settings > About inside the app. The city's data terms are summarised in `docs/data-sources.md`.
 
 This project accepts issues, not code contributions.
 
