@@ -182,7 +182,12 @@ Drag and drop: none. The app has nothing the rider drags (the one share action i
   phone layout, as the brief asks. The wide layout must hold from 700 pt: with the rail (64) and the panel (340) the map has at
   least about 300 pt, which is small but usable on the iPad mini in portrait; to tune.
 - Larger text sizes: the panel and the rail use the same Dynamic Type styles as the phone. The rail's labels are shown only as
-  accessibility labels and hover tooltips; at accessibility sizes the rail grows to show text. The panel scrolls.
+  accessibility labels and hover tooltips, and its badge keeps its size. The panel scrolls. At accessibility sizes
+  (`dynamicTypeSize.isAccessibilitySize`) a header or row stacks instead of sitting side by side (the badge and the buttons on a
+  row above the name; the times under the destination; the count tiles of the service board as full-width rows) and text wraps
+  instead of being cut to one line. The status pill and the focus chip over the map stop at `xxxLarge`: they cannot scroll.
+  Checked on an iPad mini simulator at the largest accessibility size: stop, bus, trip, service board, planner, routes, search and
+  settings. On a phone the same screens switch at the same sizes; that was not looked at again.
 - All four orientations are allowed on iPad: `UISupportedInterfaceOrientations~ipad`. The iPhone key stays portrait.
 
 ## 6. The Mac, as "Designed for iPad"
