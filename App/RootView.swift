@@ -20,8 +20,10 @@ struct RootView: View {
         .accessibilityHidden(model.mode != .map && !wide)
       if model.mode == .map || wide {
         VStack(spacing: 8) {
-          StatusPill()
-          if model.focus.isActive { FocusChip() }
+          // The two chips float over the map and cannot scroll, so they stop growing at the largest ordinary text size: beyond it
+          // the focus chip fell apart into single letters. What they say is in the sheets (live summary, routes) at any size.
+          StatusPill().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          if model.focus.isActive { FocusChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
           if !model.routeChoices.isEmpty { RouteChooser() }
           if case .failed(let message) = model.phase { FailureBanner(message: message) }
         }

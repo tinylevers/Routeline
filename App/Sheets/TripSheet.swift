@@ -5,6 +5,7 @@ import SwiftUI
 /// of the stop board that has no bus; a bus that turns up makes it the bus's sheet.
 struct TripSheet: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let tripID: String
   let date: ServiceDate
 
@@ -47,25 +48,21 @@ struct TripSheet: View {
   private func header(_ trip: Trip) -> some View {
     let text = model.timeText()
     return VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .top, spacing: 12) {
-        RouteBadge(routeID: trip.routeID)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(trip.headsign.prettyHeadsign).font(.title3.weight(.semibold)).lineLimit(2)
-          HStack(spacing: 6) {
-            Image(systemName: "clock")
-            Text(status(trip, text: text))
-          }
-          .font(.footnote).foregroundStyle(.secondary)
-          if let way = model.tripDirection(tripID) {
-            Text(way).font(.footnote).foregroundStyle(.secondary)
-          }
+      // With large text the badge and the close button share a row, and the name and the status have the whole width.
+      if typeSize.isAccessibilitySize {
+        HStack(alignment: .top) {
+          RouteBadge(routeID: trip.routeID)
+          Spacer(minLength: 8)
+          closeButton
         }
-        Spacer(minLength: 8)
-        Button { model.clearSelection() } label: {
-          Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical).foregroundStyle(.secondary).frame(width: 36, height: 44)
+        titleColumn(trip, text: text)
+      } else {
+        HStack(alignment: .top, spacing: 12) {
+          RouteBadge(routeID: trip.routeID)
+          titleColumn(trip, text: text)
+          Spacer(minLength: 8)
+          closeButton
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Close"))
       }
       if let stopID = model.returnStopID, let stop = model.schedule?.stops[stopID] {
         Button {
@@ -76,6 +73,28 @@ struct TripSheet: View {
       }
     }
     .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+  }
+
+  private func titleColumn(_ trip: Trip, text: TimeText) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(trip.headsign.prettyHeadsign).font(.title3.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+      HStack(spacing: 6) {
+        Image(systemName: "clock")
+        Text(status(trip, text: text))
+      }
+      .font(.footnote).foregroundStyle(.secondary)
+      if let way = model.tripDirection(tripID) {
+        Text(way).font(.footnote).foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private var closeButton: some View {
+    Button { model.clearSelection() } label: {
+      Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical).foregroundStyle(.secondary).frame(width: 36, height: 44)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("Close"))
   }
 
   /// "Timetable · no position yet", with how long ago the first stop's time was when it has passed.

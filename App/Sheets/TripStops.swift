@@ -14,6 +14,7 @@ func tripDelayColor(_ delay: Int?) -> Color {
 /// has passed is greyed out and says nothing about delay.
 struct TripStopRow: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let eta: TripStopEta
 
   var body: some View {
@@ -23,25 +24,37 @@ struct TripStopRow: View {
     // With timetable times on, the time at the right is the timetable's; how far the bus is from it, and when it now
     // expects to arrive, are written under the stop's name instead of replacing it.
     let detailed = model.settings.values.showDelayDetails && model.settings.values.showScheduledTimes
+    let large = typeSize.isAccessibilitySize
+    // With large text the time goes under the name instead of leaving it a few letters ("High Cr...").
+    let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
     Button {
       model.selectStop(eta.stopID)
     } label: {
-      HStack(spacing: 12) {
+      layout {
         VStack(alignment: .leading, spacing: 2) {
-          Text(stop?.name ?? eta.stopID).font(.body).lineLimit(1)
+          Text(stop?.name ?? eta.stopID).font(.body).lineLimit(large ? nil : 1)
           if !eta.passed, model.settings.values.showDelayDetails, let label = TimeText.delay(delay) {
-            HStack(spacing: 4) {
-              Text(label).foregroundStyle(detailed ? tripDelayColor(delay) : .secondary)
-              if detailed, eta.predicted != nil, abs(delay ?? 0) >= 60 {
-                Text("· Expected \(text.clock(eta.expected))").foregroundStyle(.secondary)
+            let expected = detailed && eta.predicted != nil && abs(delay ?? 0) >= 60
+            let delayText = Text(label).foregroundStyle(detailed ? tripDelayColor(delay) : .secondary)
+            if large {
+              VStack(alignment: .leading, spacing: 0) {
+                delayText
+                if expected { Text("Expected \(text.clock(eta.expected))").foregroundStyle(.secondary) }
               }
+              .font(.caption)
+            } else {
+              HStack(spacing: 4) {
+                delayText
+                if expected { Text("· Expected \(text.clock(eta.expected))").foregroundStyle(.secondary) }
+              }
+              .font(.caption)
             }
-            .font(.caption)
           }
         }
-        Spacer(minLength: 8)
+        if !large { Spacer(minLength: 8) }
         Text(text.clock(detailed || eta.passed ? eta.scheduled : eta.expected)).font(.body.weight(.medium)).monospacedDigit()
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 16).padding(.vertical, 10)
       .contentShape(Rectangle())
     }
