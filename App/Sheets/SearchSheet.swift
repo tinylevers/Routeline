@@ -5,6 +5,7 @@ import SwiftUI
 struct SearchSheet: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var query = ""
   /// The wide layout (with a keyboard): the result Return opens, moved by the arrow keys, and the field taking the keys at once.
   @State private var highlighted = 0
@@ -53,24 +54,31 @@ struct SearchSheet: View {
   }
 
   private func row(_ stop: Stop) -> some View {
-    Button {
+    let large = typeSize.isAccessibilitySize
+    let badges = (model.routesByStop[stop.id] ?? []).prefix(8)
+    // With large text the way the stop faces and its number go under the name instead of squeezing beside it.
+    let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+    return Button {
       choose(stop.id)
     } label: {
-      HStack(spacing: 10) {
+      layout {
         VStack(alignment: .leading, spacing: 3) {
           Text(stop.name).font(.body).foregroundStyle(.primary)
-          HStack(spacing: 4) {
-            ForEach((model.routesByStop[stop.id] ?? []).prefix(8), id: \.self) { RouteBadge(routeID: $0, compact: true) }
+          if large {
+            FlowLayout(spacing: 4) { ForEach(Array(badges), id: \.self) { RouteBadge(routeID: $0, compact: true) } }
+          } else {
+            HStack(spacing: 4) { ForEach(Array(badges), id: \.self) { RouteBadge(routeID: $0, compact: true) } }
           }
         }
-        Spacer(minLength: 8)
-        VStack(alignment: .trailing, spacing: 2) {
+        if !large { Spacer(minLength: 8) }
+        VStack(alignment: large ? .leading : .trailing, spacing: 2) {
           if let side = Compass.bound(stop.facing) {
             Label(side, systemImage: Compass.symbol(stop.facing)).font(.caption).foregroundStyle(.secondary)
           }
           if !stop.code.isEmpty { Text(stop.code).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
