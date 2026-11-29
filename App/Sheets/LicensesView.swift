@@ -47,12 +47,16 @@ struct LicenseEntry: Identifiable, Hashable {
   }
 }
 
-/// Settings > Licences: the data credits and the licence of everything the app contains.
+/// Settings > Licences: the privacy policy and support pages, the data credits and the licence of everything the app contains.
 struct LicensesView: View {
   var body: some View {
     List {
       Section {
-        Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+        Link(destination: WebLinks.privacyPolicy) { Label("Privacy Policy", systemImage: "hand.raised") }
+        Link(destination: WebLinks.support) { Label("Support", systemImage: "questionmark.circle") }
+      }
+      Section {
+        Link(destination: WebLinks.openStreetMapCopyright) {
           VStack(alignment: .leading, spacing: 2) {
             Text("OpenStreetMap").foregroundStyle(.primary)
             Text("Map data © OpenStreetMap contributors, Open Database Licence 1.0. The map tiles are a Protomaps build.")
@@ -84,7 +88,7 @@ struct LicensesView: View {
         Text("Software and fonts")
       } footer: {
         VStack(alignment: .leading, spacing: 8) {
-          Link("Source code", destination: URL(string: "https://github.com/tinylevers/Routeline")!)
+          Link("Source code", destination: WebLinks.sourceCode)
           Text("Routeline is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3.")
           // The notice the licence itself asks a program to show; it is the licence's own wording, so it is not translated.
           Text(
