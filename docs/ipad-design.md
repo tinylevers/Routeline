@@ -213,7 +213,7 @@ Planned checks (none run yet; section 1 only records that the build links):
 - **Open Settings**: `UIApplication.openSettingsURLString` (used when notifications are refused) may not open the right place
   from a Designed-for-iPad app; to check.
 - **Install**: a Designed-for-iPad app reaches a Mac through the Mac App Store, which needs the paid Developer Program. The
-  an unsigned `.ipa` cannot be installed on a Mac by any official way; the Mac is tested through Xcode only, and the
+  unsigned `.ipa` of the releases cannot be installed on a Mac by any official way; the Mac is tested through Xcode only, and the
   release notes say exactly that.
 
 ## 7. Risks
