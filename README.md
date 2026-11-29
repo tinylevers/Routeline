@@ -37,15 +37,8 @@
 
 ## Install
 
-Routeline is not in the App Store. Each release is an unsigned `.ipa`, on purpose: sign it with your own Apple ID through a
-sideloading tool such as AltStore or Sideloadly. The first Routeline release is being prepared.
-
-1. Download `Routeline-x.y.z-unsigned.ipa` and its `.sha256` from the [latest release](https://github.com/tinylevers/Routeline/releases/latest).
-2. Check the file: `shasum -a 256 -c Routeline-x.y.z-unsigned.ipa.sha256`.
-3. Open the `.ipa` in the sideloading tool and install it on your iPhone (iOS 17 or later).
-
-To build it yourself, see [Installing](#installing) below. Details on what the tools can and cannot do with a free Apple ID
-are there too.
+Routeline is not in the App Store yet; it is being prepared for it. Until then you build it yourself and put it on your own
+iPhone (iOS 17 or later): see [Installing](#installing) below, which also says what a free Apple ID can and cannot do.
 
 ## Privacy
 
@@ -143,11 +136,9 @@ Maps. See [PRIVACY.md](PRIVACY.md).
 
 ## Installing
 
-Routeline is not on the App Store. You put it on your own iPhone (iOS 17 or later), signed with your own Apple ID,
-because Apple only runs signed apps. There are two ways.
-
-**Build it yourself (the main way, and how the author installs it).** You need a Mac with Xcode and the tools under
-Getting started below. Connect the iPhone, then:
+Routeline is not on the App Store yet. You put it on your own iPhone (iOS 17 or later), signed with your own Apple ID,
+because Apple only runs signed apps. You need a Mac with Xcode and the tools under Getting started below. Connect the
+iPhone, then:
 
 ```bash
 tools/fetch_basemap.sh && tools/fetch_timetable.sh && tools/build_punctuality.sh   # data the app bundles
@@ -156,17 +147,7 @@ tools/run_on_device.sh                                                          
 ```
 
 `docs/run-on-iphone.md` has the one-time steps (Developer Mode on the phone, trusting your Apple ID the first time). With
-a free Apple ID the app has to be installed again every 7 days.
-
-**Or take a release build (no build needed, but a second tool is).** Each
-[release](https://github.com/tinylevers/Routeline/releases) has an unsigned `Routeline-<version>-unsigned.ipa` and its
-checksum. Check the download with `shasum -a 256 -c Routeline-<version>-unsigned.ipa.sha256`, then install the `.ipa` with a
-sideloading tool that signs with your own Apple ID, such as [AltStore](https://altstore.io) or
-[Sideloadly](https://sideloadly.io). The file is deliberately unsigned, so it carries no signature of mine. With a free
-Apple ID, such tools are widely reported to install an app that stops opening after 7 days (it has to be signed again) and
-to allow three apps at a time; that comes from the tools' own pages and community reports, not from Apple's documentation,
-so check the tool's page for the current limits. The author has not tried this route; it is checked only as far as the
-file's contents (unsigned, licence texts present, no personal data).
+a free Apple ID the app has to be installed again every 7 days, and a phone takes three such apps at a time.
 
 ## Getting started
 
