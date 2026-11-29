@@ -73,7 +73,8 @@ struct WideRail: View {
       icon(symbol, selected: model.mode == mode)
         .overlay(alignment: .topTrailing) {
           if badge > 0 {
-            Text("\(badge)").font(.caption2.weight(.bold)).foregroundStyle(.white)
+            // A small count on a button of a fixed size: it does not grow with the text, or it would cover the icon.
+            Text("\(badge)").font(.caption2.weight(.bold)).foregroundStyle(.white).dynamicTypeSize(...DynamicTypeSize.large)
               .padding(.horizontal, 5).padding(.vertical, 1).background(.orange, in: Capsule())
               .offset(x: 2, y: 2)
           }

@@ -33,6 +33,7 @@ struct RouteBadge: View {
 /// A small dot-and-label that says whether a time is live or only from the timetable. With `scheduled` (the timetable's
 /// own time, already formatted) a live bus also says what the timetable promised, so the live time never hides it.
 struct LiveStatus: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let arrival: Arrival
   let showDelay: Bool
   var scheduled: String? = nil
@@ -47,21 +48,21 @@ struct LiveStatus: View {
     HStack(spacing: 4) {
       if departed {
         Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
-        Text(arrival.vehicle != nil ? "Passed" : "Earlier · timetable only").foregroundStyle(.secondary).lineLimit(1)
+        Text(arrival.vehicle != nil ? "Passed" : "Earlier · timetable only").foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
       } else if arrival.status == .live {
         Image(systemName: "dot.radiowaves.left.and.right")
           .foregroundStyle(.green)
           .symbolRenderingMode(.hierarchical)
-        Text(liveText).foregroundStyle(delayColor).lineLimit(1)
+        Text(liveText).foregroundStyle(delayColor).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         if let scheduled, showDelay {
-          Text("· Scheduled \(scheduled)").foregroundStyle(.secondary).lineLimit(1)
+          Text("· Scheduled \(scheduled)").foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         }
       } else if unconfirmed {
         Image(systemName: "questionmark.circle").foregroundStyle(.orange)
-        Text("No bus seen yet").foregroundStyle(.orange).lineLimit(1)
+        Text("No bus seen yet").foregroundStyle(.orange).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
       } else {
         Image(systemName: "clock").foregroundStyle(.secondary)
-        Text(untracked ? "Scheduled · no position yet" : "Scheduled").foregroundStyle(.secondary).lineLimit(1)
+        Text(untracked ? "Scheduled · no position yet" : "Scheduled").foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
       }
     }
     .font(.caption)

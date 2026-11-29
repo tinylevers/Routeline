@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The board for one stop: what is coming next, live where possible, and a way into the full timetable.
 struct StopSheet: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(AppModel.self) private var model
   let stopID: String
 
@@ -27,32 +28,64 @@ struct StopSheet: View {
 
   private func header(_ stop: Stop) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 12) {
-        VStack(alignment: .leading, spacing: 3) {
-          Text(stop.name).font(.title3.weight(.semibold)).lineLimit(2)
-          // The same name is often used for the stops on both sides of a street: say which side this is. In a narrow panel
-          // the words go on two lines rather than breaking "Eastbound" in the middle.
-          let side = Compass.bound(stop.facing)
-          let details = HStack(spacing: 6) {
-            if !stop.code.isEmpty { Text("Stop \(stop.code)") }
-            if let distance = distance(to: stop) { Text("· \(distance)") }
+      // With large text the buttons go on a row of their own, so that the name and the way the stop faces have the whole width
+      // instead of what the three buttons leave.
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            // The buttons are icons in frames of a fixed size: at the largest text sizes they would grow out of them and overlap.
+            headerButtons(stop).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           }
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-              if let side {
-                sideLabel(side, stop)
-                Text("·")
-              }
-              details
-            }
-            VStack(alignment: .leading, spacing: 2) {
-              if let side { sideLabel(side, stop) }
-              details
-            }
-          }
-          .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+          titleColumn(stop)
         }
-        Spacer(minLength: 8)
+      } else {
+        HStack(alignment: .top, spacing: 12) {
+          titleColumn(stop)
+          Spacer(minLength: 8)
+          headerButtons(stop)
+        }
+      }
+      let routes = model.visibleRoutes(atStop: stop.id)
+      if !routes.isEmpty {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 6) { ForEach(routes, id: \.self) { RouteBadge(routeID: $0, compact: true) } }
+        }
+      }
+    }
+    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+  }
+
+  /// The stop's name, and which way it faces and its number (and how far it is), under it.
+  private func titleColumn(_ stop: Stop) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+    Text(stop.name).font(.title3.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+    // The same name is often used for the stops on both sides of a street: say which side this is. In a narrow panel
+    // the words go on two lines rather than breaking "Eastbound" in the middle.
+    let side = Compass.bound(stop.facing)
+    let details = HStack(spacing: 6) {
+      if !stop.code.isEmpty { Text("Stop \(stop.code)") }
+      if let distance = distance(to: stop) { Text("· \(distance)") }
+    }
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 6) {
+        if let side {
+          sideLabel(side, stop)
+          Text("·")
+        }
+        details
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        if let side { sideLabel(side, stop) }
+        details
+      }
+    }
+    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+  }
+
+  /// Directions, favourite and close.
+  @ViewBuilder private func headerButtons(_ stop: Stop) -> some View {
         Button {
           model.startDirections(to: PlanPoint(name: stop.name, coordinate: Coordinate(latitude: stop.latitude, longitude: stop.longitude), stopID: stop.id))
         } label: {
@@ -72,19 +105,10 @@ struct StopSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Close"))
-      }
-      let routes = model.visibleRoutes(atStop: stop.id)
-      if !routes.isEmpty {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 6) { ForEach(routes, id: \.self) { RouteBadge(routeID: $0, compact: true) } }
-        }
-      }
-    }
-    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
   }
 
   private func sideLabel(_ side: String, _ stop: Stop) -> some View {
-    Label(side, systemImage: Compass.symbol(stop.facing)).foregroundStyle(.primary).fontWeight(.semibold).fixedSize(horizontal: true, vertical: false)
+    Label(side, systemImage: Compass.symbol(stop.facing)).foregroundStyle(.primary).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
   }
 
   private func distance(to stop: Stop) -> String? {
@@ -260,41 +284,21 @@ struct ArrivalRow: View {
         model.selectTrip(arrival.tripID, on: arrival.serviceDate)
       }
     } label: {
-      HStack(spacing: 12) {
-        RouteBadge(routeID: arrival.routeID)
-        VStack(alignment: .leading, spacing: 2) {
-          // The way a bus goes (at a terminus, where both directions stop) sits after the destination, so that the line
-          // below keeps its room for the live status and the timetable time.
-          HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(arrival.headsign.prettyHeadsign).font(.body).lineLimit(1).layoutPriority(1)
-            if let way = direction { Text(way).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-          }
-          LiveStatus(
-            arrival: arrival, showDelay: model.settings.values.showDelayDetails, scheduled: nil, untracked: arrival.vehicle == nil,
-            unconfirmed: arrival.isUnconfirmed(at: now), departed: gone)
+      // Side by side when it fits; when the text is large (the iPad's panel is 340 points wide), the times go under the
+      // destination and the destination may wrap, instead of the row growing wider than the panel.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) {
+          RouteBadge(routeID: arrival.routeID)
+          destination(wraps: false)
+          Spacer(minLength: 8)
+          times(text, full: full, gone: gone)
         }
-        Spacer(minLength: 8)
-        if gone {
-          Text(text.clock(arrival.expected)).font(.title3).foregroundStyle(.secondary).monospacedDigit()
-        } else if arrival.isUnconfirmed(at: now) {
-          unconfirmedTimes(text)
-        } else if full {
-          fullTimes(text)
-        } else {
-        VStack(alignment: .trailing, spacing: 1) {
-          Text(text.arrival(arrival, now: now))
-            .font(.title3.weight(arrival.status == .live ? .semibold : .regular)).monospacedDigit()
-          if let window = model.window(for: arrival, now: now),
-            let range = model.settings.values.arrivalStyle == .countdown && arrival.minutes(from: now) < 60
-              ? TimeText.minuteRange(earliest: window.earliest, latest: window.latest, now: now)
-              : text.clockRange(earliest: window.earliest, latest: window.latest)
-          {
-            // Where the bus has turned up in 9 of 10 past cases for a prediction this far ahead.
-            Text(range).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-          } else if model.settings.values.arrivalStyle == .countdown, arrival.minutes(from: now) < 60 {
-            Text(text.clock(arrival.expected)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(alignment: .top, spacing: 12) {
+            RouteBadge(routeID: arrival.routeID)
+            destination(wraps: true)
           }
-        }
+          times(text, full: full, gone: gone).frame(maxWidth: .infinity, alignment: .trailing)
         }
       }
       .padding(.horizontal, 16).padding(.vertical, 10)
@@ -303,6 +307,48 @@ struct ArrivalRow: View {
     .buttonStyle(.plain)
     .opacity(gone ? 0.6 : 1)
     .accessibilityElement(children: .combine)
+  }
+}
+
+extension ArrivalRow {
+  /// The destination, with the way a bus goes (at a terminus, where both directions stop) after it, and the live status under it.
+  @ViewBuilder fileprivate func destination(wraps: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(arrival.headsign.prettyHeadsign).font(.body).lineLimit(wraps ? nil : 1).layoutPriority(1)
+        if let way = direction { Text(way).font(.caption).foregroundStyle(.secondary).lineLimit(wraps ? nil : 1) }
+      }
+      LiveStatus(
+        arrival: arrival, showDelay: model.settings.values.showDelayDetails, scheduled: nil, untracked: arrival.vehicle == nil,
+        unconfirmed: arrival.isUnconfirmed(at: now), departed: arrival.hasGone(at: now))
+    }
+  }
+
+  /// The right side of the row: the time of a bus that has gone, of a trip no bus has been seen on, the timetable's time with the
+  /// live one under it, or the live time with its range.
+  @ViewBuilder fileprivate func times(_ text: TimeText, full: Bool, gone: Bool) -> some View {
+    if gone {
+      Text(text.clock(arrival.expected)).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+    } else if arrival.isUnconfirmed(at: now) {
+      unconfirmedTimes(text)
+    } else if full {
+      fullTimes(text)
+    } else {
+      VStack(alignment: .trailing, spacing: 1) {
+        Text(text.arrival(arrival, now: now))
+          .font(.title3.weight(arrival.status == .live ? .semibold : .regular)).monospacedDigit()
+        if let window = model.window(for: arrival, now: now),
+          let range = model.settings.values.arrivalStyle == .countdown && arrival.minutes(from: now) < 60
+            ? TimeText.minuteRange(earliest: window.earliest, latest: window.latest, now: now)
+            : text.clockRange(earliest: window.earliest, latest: window.latest)
+        {
+          // Where the bus has turned up in 9 of 10 past cases for a prediction this far ahead.
+          Text(range).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        } else if model.settings.values.arrivalStyle == .countdown, arrival.minutes(from: now) < 60 {
+          Text(text.clock(arrival.expected)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+      }
+    }
   }
 }
 
