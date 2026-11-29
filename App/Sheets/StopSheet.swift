@@ -228,7 +228,8 @@ extension StopSheet {
   fileprivate func nowMarker(_ now: Date) -> some View {
     HStack(spacing: 8) {
       Rectangle().fill(Color.accentColor.opacity(0.5)).frame(height: 1)
-      Text("Now · \(model.timeText().clock(now))").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor).monospacedDigit()
+      // The words keep the width they need (large text squeezed them to nothing between the two lines).
+      Text("Now · \(model.timeText().clock(now))").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor).monospacedDigit().fixedSize()
       Rectangle().fill(Color.accentColor.opacity(0.5)).frame(height: 1)
     }
     .padding(.horizontal, 16).padding(.vertical, 6)
@@ -266,6 +267,7 @@ extension StopSheet {
 
 struct ArrivalRow: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let arrival: Arrival
   let now: Date
   /// The trip's direction ("Southbound"), shown only where a stop is served in more than one direction.
@@ -284,23 +286,28 @@ struct ArrivalRow: View {
         model.selectTrip(arrival.tripID, on: arrival.serviceDate)
       }
     } label: {
-      // Side by side when it fits; when the text is large (the iPad's panel is 340 points wide), the times go under the
-      // destination and the destination may wrap, instead of the row growing wider than the panel.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          RouteBadge(routeID: arrival.routeID)
-          destination(wraps: false)
-          Spacer(minLength: 8)
-          times(text, full: full, gone: gone)
-        }
-        VStack(alignment: .leading, spacing: 6) {
-          HStack(alignment: .top, spacing: 12) {
-            RouteBadge(routeID: arrival.routeID)
-            destination(wraps: true)
+      // Side by side, as a board should be compact; the destination and the live status wrap when the panel is narrow (the
+      // iPad's is 340 points wide). With the largest text sizes the times go under them, so that nothing is squeezed.
+      Group {
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+              RouteBadge(routeID: arrival.routeID)
+              destination(large: true)
+            }
+            times(text, full: full, gone: gone).frame(maxWidth: .infinity, alignment: .trailing)
           }
-          times(text, full: full, gone: gone).frame(maxWidth: .infinity, alignment: .trailing)
+        } else {
+          HStack(spacing: 12) {
+            RouteBadge(routeID: arrival.routeID)
+            destination(large: false)
+            Spacer(minLength: 8)
+            times(text, full: full, gone: gone).fixedSize()
+          }
         }
       }
+      // A row keeps the height its text needs: the board is one list row, and a row that was given less would cut its lines.
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, 16).padding(.vertical, 10)
       .contentShape(Rectangle())
     }
@@ -312,11 +319,28 @@ struct ArrivalRow: View {
 
 extension ArrivalRow {
   /// The destination, with the way a bus goes (at a terminus, where both directions stop) after it, and the live status under it.
-  @ViewBuilder fileprivate func destination(wraps: Bool) -> some View {
+  /// With `large` text the way goes under the destination instead, and every line may take as many lines as it needs.
+  @ViewBuilder fileprivate func destination(large: Bool) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(arrival.headsign.prettyHeadsign).font(.body).lineLimit(wraps ? nil : 1).layoutPriority(1)
-        if let way = direction { Text(way).font(.caption).foregroundStyle(.secondary).lineLimit(wraps ? nil : 1) }
+      let headsign = Text(arrival.headsign.prettyHeadsign).font(.body)
+      let way = direction.map { Text($0).font(.caption).foregroundStyle(.secondary) }
+      if large {
+        headsign.fixedSize(horizontal: false, vertical: true)
+        if let way { way.fixedSize(horizontal: false, vertical: true) }
+      } else if let way {
+        // Beside the destination when both fit on a line; under it, with the destination free to wrap, when they do not.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            headsign.lineLimit(1)
+            way.lineLimit(1)
+          }
+          VStack(alignment: .leading, spacing: 0) {
+            headsign.fixedSize(horizontal: false, vertical: true)
+            way.fixedSize(horizontal: false, vertical: true)
+          }
+        }
+      } else {
+        headsign.lineLimit(2)
       }
       LiveStatus(
         arrival: arrival, showDelay: model.settings.values.showDelayDetails, scheduled: nil, untracked: arrival.vehicle == nil,
