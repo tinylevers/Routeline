@@ -4,6 +4,7 @@ import SwiftUI
 /// The service board: what is going wrong or right right now, without the map.
 struct InfoView: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     NavigationStack {
@@ -40,35 +41,54 @@ struct InfoView: View {
       let late = status?.routes.filter { $0.lateBuses > 0 }.count ?? 0
       let early = status?.routes.reduce(0) { $0 + $1.earlyBuses } ?? 0
       VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .firstTextBaseline) {
-          Text("\(status?.busesOnRoad ?? model.vehicles.count)").font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
-          Text("buses on the road").foregroundStyle(.secondary)
-          Spacer()
-          LiveAgeText()
+        // With large text the age goes under the count instead of squeezing beside it.
+        let count = Text("\(status?.busesOnRoad ?? model.vehicles.count)").font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+              count
+              Text("buses on the road").foregroundStyle(.secondary)
+            }
+            LiveAgeText()
+          }
+        } else {
+          HStack(alignment: .firstTextBaseline) {
+            count
+            Text("buses on the road").foregroundStyle(.secondary)
+            Spacer()
+            LiveAgeText()
+          }
         }
         // Three square tiles: the symbol, then the number. Each with something behind it is a button: alerts jump to the
         // list below, late and early buses are shown on the map.
         let alerts = model.visibleActiveAlerts.count
-        SquareRow(spacing: 10) {
-          Button { withAnimation { proxy.scrollTo("alerts", anchor: .top) } } label: {
-            SummaryTile(symbol: "exclamationmark.triangle.fill", tint: .orange, number: alerts, caption: "Alerts")
-          }
-          .buttonStyle(.plain)
-          .disabled(alerts == 0)
-          Button { if late > 0 { model.focusDelays() } } label: {
-            SummaryTile(symbol: "clock.badge.exclamationmark", tint: .red, number: late, caption: "Routes late")
-          }
-          .buttonStyle(.plain)
-          .disabled(late == 0)
-          Button { model.focusDelays(late: false, early: true) } label: {
-            SummaryTile(symbol: "clock.arrow.circlepath", tint: .blue, number: early, caption: "Buses early")
-          }
-          .buttonStyle(.plain)
-          .disabled(early == 0)
+        // At large text sizes the tiles are full-width rows: a square cannot hold the symbol, the number and the caption.
+        if typeSize.isAccessibilitySize {
+          VStack(spacing: 10) { summaryTiles(proxy, alerts: alerts, late: late, early: early) }
+        } else {
+          SquareRow(spacing: 10) { summaryTiles(proxy, alerts: alerts, late: late, early: early) }
         }
       }
       .padding(.vertical, 4)
     }
+  }
+
+  @ViewBuilder private func summaryTiles(_ proxy: ScrollViewProxy, alerts: Int, late: Int, early: Int) -> some View {
+    Button { withAnimation { proxy.scrollTo("alerts", anchor: .top) } } label: {
+      SummaryTile(symbol: "exclamationmark.triangle.fill", tint: .orange, number: alerts, caption: "Alerts")
+    }
+    .buttonStyle(.plain)
+    .disabled(alerts == 0)
+    Button { if late > 0 { model.focusDelays() } } label: {
+      SummaryTile(symbol: "clock.badge.exclamationmark", tint: .red, number: late, caption: "Routes late")
+    }
+    .buttonStyle(.plain)
+    .disabled(late == 0)
+    Button { model.focusDelays(late: false, early: true) } label: {
+      SummaryTile(symbol: "clock.arrow.circlepath", tint: .blue, number: early, caption: "Buses early")
+    }
+    .buttonStyle(.plain)
+    .disabled(early == 0)
   }
 
   // MARK: Favourites
@@ -188,6 +208,7 @@ struct InfoView: View {
 // MARK: - Pieces
 
 private struct SummaryTile: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let symbol: String
   let tint: Color
   let number: Int
@@ -196,13 +217,26 @@ private struct SummaryTile: View {
   var body: some View {
     // Nothing to see (no alerts, no late routes) is quiet grey rather than a warning colour.
     let colour = number > 0 ? tint : Color.secondary
-    VStack(spacing: 6) {
-      Image(systemName: symbol).font(.title2).foregroundStyle(colour)
-      Text("\(number)").font(.title.weight(.bold)).monospacedDigit().foregroundStyle(number > 0 ? Color.primary : Color.secondary)
-      Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+    let icon = Image(systemName: symbol).font(.title2).foregroundStyle(colour)
+    let figure = Text("\(number)").font(.title.weight(.bold)).monospacedDigit().foregroundStyle(number > 0 ? Color.primary : Color.secondary)
+    Group {
+      if typeSize.isAccessibilitySize {
+        HStack(spacing: 12) {
+          icon
+          figure
+          Text(caption).font(.body).foregroundStyle(.secondary)
+          Spacer(minLength: 0)
+        }
+      } else {
+        VStack(spacing: 6) {
+          icon
+          figure
+          Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+        }
+      }
     }
     .padding(8)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .frame(maxWidth: .infinity, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity)
     .background(colour.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     .accessibilityElement(children: .ignore)

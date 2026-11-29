@@ -26,6 +26,7 @@ private enum DepartMode: String, CaseIterable, Identifiable {
 /// Where do you want to go? Pick two places, get journeys with transfers that account for live delays.
 struct PlanView: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var picking: PickTarget?
   @State private var showOptions = false
   @State private var showSavedPlaces = false
@@ -255,7 +256,7 @@ struct PlanView: View {
         VStack(alignment: .leading, spacing: 1) {
           Text(title).font(.caption).foregroundStyle(.secondary)
           Text(choice?.title ?? L10n.string("Choose a place")).font(.body)
-            .foregroundStyle(choice == nil ? .secondary : .primary).lineLimit(1)
+            .foregroundStyle(choice == nil ? .secondary : .primary).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
         }
         Spacer(minLength: 0)
       }
