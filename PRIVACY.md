@@ -55,6 +55,16 @@ in the app, so looking at the map sends nothing.
 - **Background refresh**: lets iOS wake the app now and then to check your buses around the hours you chose. It can be switched off in
   iOS Settings.
 
+## Keeping, deleting and withdrawing
+
+Everything Routeline stores is on your phone and stays there until you remove it. In the app you can delete a favourite, a
+saved place, a saved trip or one of your buses one by one. "Reset settings" puts the settings back to their defaults and
+keeps your favourites, saved places, trips and buses. The last 8 stops and the last 30 trips you looked at are kept to offer again, and go when you delete the app.
+Deleting the app removes everything Routeline stored on the phone (a backup of the phone that you made keeps its own copy
+until you delete that backup). The author holds no copy and runs no account, so there is nothing to ask the author to
+delete. You can withdraw the location, notification and background-refresh permissions at any time in iOS Settings >
+Routeline.
+
 ## The recordings behind the punctuality figures
 
 The author runs a separate recorder (the `collector/` folder: a Cloudflare Worker on the author's own account plus a job on
