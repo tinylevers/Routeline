@@ -5,6 +5,7 @@ import SwiftUI
 struct RoutesSheet: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     NavigationStack {
@@ -54,14 +55,22 @@ struct RoutesSheet: View {
     }
   }
 
+  private var alertIcon: some View {
+    Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel(Text("Alert"))
+  }
+
   /// One route: a header that shows both directions, and one line per direction (they often use different streets).
   /// The number of buses sits at the right of each line, so that a row takes two or three lines, not six.
   private func row(_ route: Route) -> some View {
     let hidden = model.settings.values.hiddenRoutes.contains(route.id)
     let variants = model.variants(of: route.id)
     let focused = model.focus.routes == [route.id]
-    return HStack(alignment: .top, spacing: 12) {
-      VStack(alignment: .leading, spacing: 6) {
+    let large = typeSize.isAccessibilitySize
+    // With large text the switch goes under the route instead of taking the width the name needs.
+    let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    let shown = Binding(get: { !hidden }, set: { model.settings.setRoute(route.id, hidden: !$0) })
+    return layout {
+      VStack(alignment: .leading, spacing: large ? 16 : 6) {
         Button {
           model.settings.setRoute(route.id, hidden: false)
           model.focusRoute(route.id)
@@ -70,14 +79,22 @@ struct RoutesSheet: View {
           HStack(alignment: .top, spacing: 12) {
             RouteBadge(routeID: route.id)
             VStack(alignment: .leading, spacing: 2) {
-              HStack(spacing: 6) {
-                Text(route.longName.isEmpty ? L10n.string("Both directions") : route.longName).font(.subheadline).lineLimit(2)
-                  .foregroundStyle(focused && model.focus.direction == nil ? Color.blue : Color.primary)
-                if model.alertRouteIDs.contains(route.id) {
-                  Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel(Text("Alert"))
+              let name = Text(route.longName.isEmpty ? L10n.string("Both directions") : route.longName).font(.subheadline)
+                .foregroundStyle(focused && model.focus.direction == nil ? Color.blue : Color.primary)
+              let alert = model.alertRouteIDs.contains(route.id)
+              if large {
+                name
+                HStack(spacing: 6) {
+                  if alert { alertIcon }
+                  count(route: route.id, direction: nil)
                 }
-                Spacer(minLength: 4)
-                count(route: route.id, direction: nil)
+              } else {
+                HStack(spacing: 6) {
+                  name.lineLimit(2)
+                  if alert { alertIcon }
+                  Spacer(minLength: 4)
+                  count(route: route.id, direction: nil)
+                }
               }
               reason(route: route.id, direction: nil)
               if model.liveStatus(route: route.id, direction: nil).isRunning, let match = model.reliability(route: route.id, stop: nil) {
@@ -95,18 +112,23 @@ struct RoutesSheet: View {
             dismiss()
           } label: {
             VStack(alignment: .leading, spacing: 2) {
-              HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Label(model.directionTitle(route: route.id, direction: variant.direction), systemImage: model.directionSymbol(route: route.id, direction: variant.direction))
-                  .font(.footnote)
-                  .lineLimit(1)
-                  .multilineTextAlignment(.leading)
-                  .foregroundStyle(focused && model.focus.direction == variant.direction ? Color.blue : Color.primary)
-                Spacer(minLength: 4)
+              let title = Label(model.directionTitle(route: route.id, direction: variant.direction), systemImage: model.directionSymbol(route: route.id, direction: variant.direction))
+                .font(.footnote)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(focused && model.focus.direction == variant.direction ? Color.blue : Color.primary)
+              if large {
+                title
                 count(route: route.id, direction: variant.direction)
+              } else {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                  title.lineLimit(1)
+                  Spacer(minLength: 4)
+                  count(route: route.id, direction: variant.direction)
+                }
               }
               reason(route: route.id, direction: variant.direction).padding(.leading, 26)
             }
-            .padding(.leading, 46)
+            .padding(.leading, large ? 12 : 46)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
           }
@@ -114,9 +136,11 @@ struct RoutesSheet: View {
         }
       }
       .opacity(hidden ? 0.4 : 1)
-      Toggle("Show \(route.shortName) on the map", isOn: Binding(
-        get: { !hidden }, set: { model.settings.setRoute(route.id, hidden: !$0) }))
-        .labelsHidden()
+      if large {
+        Toggle("Show \(route.shortName) on the map", isOn: shown)
+      } else {
+        Toggle("Show \(route.shortName) on the map", isOn: shown).labelsHidden()
+      }
     }
     .swipeActions(edge: .leading) {
       Button {
