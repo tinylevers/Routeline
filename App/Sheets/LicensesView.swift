@@ -84,7 +84,7 @@ struct LicensesView: View {
         Text("Software and fonts")
       } footer: {
         VStack(alignment: .leading, spacing: 8) {
-          Link("Source code", destination: URL(string: "https://github.com/kosuke-apps/Routeline")!)
+          Link("Source code", destination: URL(string: "https://github.com/tinylevers/Routeline")!)
           Text("Routeline is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3.")
           // The notice the licence itself asks a program to show; it is the licence's own wording, so it is not translated.
           Text(
