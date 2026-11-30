@@ -75,4 +75,4 @@ app. The recordings are not published.
 
 ## Contact
 
-Questions about privacy: start a discussion at <https://github.com/kosuke-apps/Routeline/discussions>.
+Questions about privacy: use the contact form at <https://tinylevers.pages.dev/routeline/support/>.
