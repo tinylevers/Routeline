@@ -5662,6 +5662,28 @@
           }
         }
       }
+    },
+    "Location is turned off": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報がオフです"
+          }
+        }
+      }
+    },
+    "Loading routes and stops…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路線と停留所を読み込んでいます…"
+          }
+        }
+      }
     }
   }
 }

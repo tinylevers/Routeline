@@ -76,6 +76,8 @@ final class AppModel {
   @ObservationIgnored let watch = WatchNotifier()
   /// Set when the rider asked to watch a route but notifications are not allowed for the app.
   var notificationsDenied = false
+  /// Set when the rider tapped "My location" while location is turned off for the app.
+  var locationDenied = false
 
   private(set) var phase: Phase = .loading
   private(set) var schedule: Schedule?
@@ -871,6 +873,11 @@ final class AppModel {
   }
 
   func locateMe() {
+    // Declined earlier: say so and how to allow it, instead of a button that does nothing.
+    if location.isDenied {
+      locationDenied = true
+      return
+    }
     location.start()
     if let here = location.location {
       fly(to: here.coordinate.latitude, here.coordinate.longitude, minimumZoom: 15)
@@ -933,11 +940,18 @@ final class AppModel {
   /// Parses a timetable, and computes the map's drawing for it unless `current` (the drawing the map has) already fits:
   /// laying out the lanes takes a moment, so it is done once per timetable, not on every launch.
   private static func parse(_ url: URL, current: MapOverlay? = nil) async throws -> Parsed {
+    let began = CFAbsoluteTimeGetCurrent()
     let schedule = try await Task.detached(priority: .userInitiated) { try Schedule.load(zipAt: url) }.value
+    launchLog.info("timetable parsed in \(Int((CFAbsoluteTimeGetCurrent() - began) * 1000)) ms")
     if let current, current.feedVersion == schedule.feedVersion, !current.isOutdated {
       return Parsed(schedule: schedule, overlay: nil)
     }
-    let overlay = await Task.detached(priority: .utility) { MapOverlayData(schedule: schedule, network: RouteNetwork(schedule: schedule)) }.value
+    // With nothing drawn yet (the first launch) the rider is waiting for this; with a saved copy on the map it can take its time.
+    let drawn = CFAbsoluteTimeGetCurrent()
+    let overlay = await Task.detached(priority: current == nil ? .userInitiated : .utility) {
+      MapOverlayData(schedule: schedule, network: RouteNetwork(schedule: schedule))
+    }.value
+    launchLog.info("map data drawn up in \(Int((CFAbsoluteTimeGetCurrent() - drawn) * 1000)) ms")
     return Parsed(schedule: schedule, overlay: overlay)
   }
 

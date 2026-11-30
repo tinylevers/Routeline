@@ -23,6 +23,8 @@ struct RootView: View {
           // The two chips float over the map and cannot scroll, so they stop growing at the largest ordinary text size: beyond it
           // the focus chip fell apart into single letters. What they say is in the sheets (live summary, routes) at any size.
           StatusPill().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          // The first launch reads the timetable and draws every route: say so while the map has nothing but the basemap.
+          if case .loading = model.phase { LoadingChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
           if model.focus.isActive { FocusChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
           if !model.routeChoices.isEmpty { RouteChooser() }
           if case .failed(let message) = model.phase { FailureBanner(message: message) }
@@ -97,6 +99,7 @@ struct RootView: View {
       case .settings:
         // Half height with the map still usable, so a change (colours, marker size) can be watched on the map.
         SettingsView()
+          .locationDeniedAlert()
           .presentationDetents([.medium, .large])
           .presentationBackgroundInteraction(.enabled(upThrough: .medium))
           .presentationBackground(Color(.systemGroupedBackground))
@@ -118,6 +121,7 @@ struct RootView: View {
       }
       Button("Cancel", role: .cancel) {}
     }
+    .locationDeniedAlert()
     .preferredColorScheme(colorScheme)
     .onChange(of: model.settings.values.language) { _, language in LanguageState.shared.apply(language) }
     .onChange(of: scenePhase) { _, phase in
@@ -156,6 +160,8 @@ private struct DetailSheetStyle: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      // The map's buttons work with this sheet up, and an alert cannot come from the view under a sheet: it comes from the sheet.
+      .locationDeniedAlert()
       .presentationDetents([.height(height), .large])
       .presentationBackgroundInteraction(.enabled(upThrough: .height(height)))
       .presentationDragIndicator(.visible)
@@ -273,6 +279,20 @@ private struct RouteChooser: View {
     }
     .padding(12)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+  }
+}
+
+/// Shown while the timetable is being read: the map is not blank by mistake, it is loading.
+private struct LoadingChip: View {
+  var body: some View {
+    HStack(spacing: 8) {
+      ProgressView().controlSize(.small)
+      Text("Loading routes and stops…").font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 7)
+    .background(.regularMaterial, in: Capsule())
+    .accessibilityElement(children: .combine)
   }
 }
 

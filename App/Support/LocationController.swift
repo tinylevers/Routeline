@@ -1,5 +1,6 @@
 import CoreLocation
 import Observation
+import SwiftUI
 
 /// When-in-use location. Permission is only requested when the user asks to see their position.
 @MainActor @Observable
@@ -44,4 +45,26 @@ final class LocationController: NSObject, CLLocationManagerDelegate {
   }
 
   nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+}
+
+extension View {
+  /// Explains how to allow location after the rider asked for it while it is off.
+  func locationDeniedAlert() -> some View { modifier(LocationDeniedAlert()) }
+}
+
+private struct LocationDeniedAlert: ViewModifier {
+  @Environment(AppModel.self) private var model
+
+  func body(content: Content) -> some View {
+    content.alert(
+      "Location is turned off", isPresented: Binding(get: { model.locationDenied }, set: { model.locationDenied = $0 })
+    ) {
+      if let url = URL(string: UIApplication.openSettingsURLString) {
+        Button("Open Settings") { UIApplication.shared.open(url) }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Location is turned off for Routeline. You can turn it on in Settings.")
+    }
+  }
 }
