@@ -227,6 +227,8 @@ The author's general workspace rules (outside this repository) apply too; this f
     0.8 MB). `tools/style/generate.mjs` (Node, `@protomaps/basemaps`; flavors `white` and `dark`, points of interest removed)
     writes both style JSON files; rerun it after changing a flavor. The style has no remote URLs, so the map needs no network. Tiles are bundled into the
     app by `project.yml`, so run `tools/fetch_basemap.sh` before building. Attribution: (c) OpenStreetMap contributors.
+    The launch screen's colour (`LaunchBackground` in `Assets.xcassets`) is the style's background colour, light and dark: change it
+    with the style.
   - `Sources/RoutelineCore/Static/`: `CSV.swift` (byte-level CSV scanner), `Models.swift` (Route, Stop, Trip, StopTime,
     ServiceDate), `Schedule.swift` (in-memory static GTFS from a zip or folder; service calendar; trips in progress).
   - `Sources/RoutelineCore/Planning/`: `TripPlanner.swift` (round-based connection scan: for each number of buses the

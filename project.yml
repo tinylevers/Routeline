@@ -52,7 +52,10 @@ targets:
         NSHumanReadableCopyright: "Copyright © 2026 Kosuke Satake. GPL-3.0 License."
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        # The colour of the basemap's land (white; dark grey in the dark style), so that the launch screen turns into the map
+        # without a flash.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:
