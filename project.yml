@@ -60,7 +60,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocationWhenInUseUsageDescription: Routeline shows where you are on the map and finds nearby stops.
+        NSLocationWhenInUseUsageDescription: "Routeline uses your location to show where you are on the map, to find nearby stops and show how far they are, and to plan a trip from where you are. It is not sent anywhere."
         UIBackgroundModes:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:

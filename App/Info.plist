@@ -40,7 +40,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Kosuke Satake. GPL-3.0 License.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Routeline shows where you are on the map and finds nearby stops.</string>
+	<string>Routeline uses your location to show where you are on the map, to find nearby stops and show how far they are, and to plan a trip from where you are. It is not sent anywhere.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

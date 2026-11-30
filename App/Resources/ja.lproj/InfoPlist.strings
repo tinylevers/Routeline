@@ -1,2 +1,2 @@
-"NSLocationWhenInUseUsageDescription" = "現在地を地図に表示し，近くのバス停を探すために位置情報を使います．";
+"NSLocationWhenInUseUsageDescription" = "現在地を地図に表示し，近くのバス停とそこまでの距離を示し，現在地からの経路を探すために位置情報を使います．位置情報はどこにも送信されません．";
 "CFBundleDisplayName" = "Routeline";
