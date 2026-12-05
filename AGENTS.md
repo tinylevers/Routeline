@@ -27,7 +27,9 @@ The author's general workspace rules (outside this repository) apply too; this f
   into `Routeline.xcodeproj` by XcodeGen from `project.yml` (the project file is not committed).
   - `App/AppModel.swift`: observable app state. Loads the timetable (cache in Application Support, else the bundled
     seed, else a download; refreshes at most daily with a conditional request (ETag / Last-Modified, so an unchanged
-    timetable costs a few hundred bytes) and swaps only when the feed version changes), polls vehicles (interval from
+    timetable costs a few hundred bytes) and swaps only when the feed version changes; the city publishes the next season's days
+    before it starts, so such a feed is kept aside (`mmt_gtfs.next.zip`) until its first day (`FeedSelection`), checked at launch
+    and on return to the app), polls vehicles (interval from
     settings), fetches service alerts once a minute, fetches trip predictions (160 KB each, most of the app's data) while a
     stop or bus sheet, the service board or the planner is open, a route is in focus or routes are watched, at most every
     minute for a stop, bus, planner or watched route and every two minutes otherwise, doubled on mobile data and
@@ -303,7 +305,8 @@ The author's general workspace rules (outside this repository) apply too; this f
   positions into observed arrival times (SQLite, `data/punctuality/observations.sqlite`) and exports `data/punctuality/punctuality.json`,
   which the app bundles. A snapshot
   the city sent as a few bytes (15 in October 2026) is counted and skipped (`unreadable:<day>` in the database); it once
-  stopped the job for three nights (`FeedAnalysisTests` runs the real tool on a folder that holds one).
+  stopped the job for three nights (`FeedAnalysisTests` runs the real tool on a folder that holds one). Each recorded day is read
+  with the timetable in force on it (`ScheduleBook`), and a day with no observation at all is read again the next night.
   `feedanalysis freshness|accuracy|punctuality` explain the feed's real latency, prediction accuracy and punctuality;
   `early` (what the predictions said about arrivals that were early or late) and `notstarted` (predictions for trips whose
   bus is still on its previous trip) answer the two questions that came up from riding; their results are in

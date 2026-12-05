@@ -82,13 +82,15 @@ func makeFeed() throws -> URL {
 
 /// Runs against the real feed when `tools/record_feeds.py` has downloaded it; skipped otherwise.
 @Suite struct RealFeedTests {
-  static let zip: URL? = {
+  /// Every downloaded timetable, oldest first.
+  static let zips: [URL] = {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let feeds = root.appendingPathComponent("data/feeds")
     let days = (try? FileManager.default.contentsOfDirectory(at: feeds, includingPropertiesForKeys: nil)) ?? []
     return days.sorted { $0.path < $1.path }.map { $0.appendingPathComponent("mmt_gtfs.zip") }
-      .last { FileManager.default.fileExists(atPath: $0.path) }
+      .filter { FileManager.default.fileExists(atPath: $0.path) }
   }()
+  static var zip: URL? { zips.last }
 
   @Test(.enabled(if: RealFeedTests.zip != nil)) func loadsMadisonFeed() throws {
     let schedule = try Schedule.load(zipAt: try #require(Self.zip))
@@ -102,7 +104,11 @@ func makeFeed() throws -> URL {
   }
 
   @Test(.enabled(if: RealFeedTests.zip != nil)) func plansARealJourney() throws {
-    let schedule = try Schedule.load(zipAt: try #require(Self.zip))
+    // The journey is on a fixed day, so it needs a feed that covers that day: the newest download may start later.
+    let day = ServiceDate(20_261_005)
+    let covering = Self.zips.reversed().lazy.compactMap { try? Schedule.load(zipAt: $0) }
+      .first { FeedSelection.covers(start: $0.feedStart, end: $0.feedEnd, day: day) }
+    let schedule = try #require(covering, "no downloaded timetable covers the day of this test")
     func find(_ code: String) -> PlanPoint {
       let stop = schedule.stops.values.first { $0.code == code }!
       return PlanPoint(name: stop.name, coordinate: Coordinate(latitude: stop.latitude, longitude: stop.longitude), stopID: stop.id)

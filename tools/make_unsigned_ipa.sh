@@ -16,6 +16,14 @@ for file in data/maps/madison.pmtiles data/seed/mmt_gtfs.zip data/punctuality/pu
   [ -f "$file" ] || { echo "missing $file: see the tools named at the top of this script"; exit 1; }
 done
 
+# A release must not carry a timetable that has run out.
+end="$(unzip -p data/seed/mmt_gtfs.zip feed_info.txt |
+  python3 -c "import csv, io, sys; print(next(csv.DictReader(io.TextIOWrapper(sys.stdin.buffer, 'utf-8-sig'))).get('feed_end_date', ''))")"
+if [ -n "$end" ] && [ "$end" -lt "$(date +%Y%m%d)" ]; then
+  echo "error: the timetable in data/seed ended on $end; run tools/fetch_timetable.sh"
+  exit 1
+fi
+
 version="$(awk -F'"' '/MARKETING_VERSION/ {print $2; exit}' project.yml)"
 out="build/release"
 rm -rf "$out"

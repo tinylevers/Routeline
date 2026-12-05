@@ -3,11 +3,11 @@ import RoutelineCore
 
 /// Turns recorded bus positions into arrival observations, stores them, and summarises them for the app.
 struct PunctualityBuilder {
-  let schedule: Schedule
+  let schedules: ScheduleBook
   let recordings: Recordings
   let store: ObservationStore
 
-  private var timeZone: TimeZone { schedule.timeZone }
+  private var timeZone: TimeZone { schedules.timeZone }
 
   private func localDay(_ date: Date) -> String {
     let formatter = DateFormatter()
@@ -23,7 +23,6 @@ struct PunctualityBuilder {
     var byDay: [String: [RecordedFile]] = [:]
     for file in files { byDay[localDay(file.recordedAt), default: []].append(file) }
     let days = byDay.keys.sorted()
-    let estimator = ArrivalEstimator(schedule: schedule)
     for (index, day) in days.enumerated() {
       guard let serviceDay = Int(day.replacingOccurrences(of: "-", with: "")) else { continue }
       // Trips that run past midnight finish in the next day's recordings: take its first four hours too.
@@ -35,7 +34,10 @@ struct PunctualityBuilder {
         }
       }
       let signature = "\(byDay[day]?.count ?? 0)"
-      if !force, store.meta("files:\(day)") == signature, day != days.last { continue }
+      // A day that gave no observation at all is read again: it was read with a feed that did not cover it.
+      if !force, store.meta("files:\(day)") == signature, day != days.last, store.hasRows(day: serviceDay) { continue }
+      let schedule = schedules.schedule(for: ServiceDate(serviceDay))
+      let estimator = ArrivalEstimator(schedule: schedule)
       print("ingesting \(day): \(dayFiles.count) snapshots")
 
       var samples: [String: [PositionSample]] = [:]
@@ -131,7 +133,7 @@ struct PunctualityBuilder {
       first = format(ObservationStore.int(statement, 2))
       last = format(ObservationStore.int(statement, 3))
     }
-    let predictionBins = try Accuracy(schedule: schedule, recordings: recordings, store: store).bins()
+    let predictionBins = try Accuracy(schedules: schedules, recordings: recordings, store: store).bins()
     let table = PunctualityTable(
       generated: Date(), firstDay: first, lastDay: last, days: days, observations: total, routeCells: routeCells,
       stopCells: stopCells, predictionBins: predictionBins)

@@ -197,6 +197,7 @@ final class AppModel {
   @ObservationIgnored private var fetchingPredictions = false
   @ObservationIgnored private var periods: [TimeInterval] = []
   @ObservationIgnored private var watchdogSince = Date()
+  @ObservationIgnored private var refreshingTimetable = false
   @ObservationIgnored private var lastWatchdogRestart = Date.distantPast
 
   static let scheduleURL = URL(string: "https://transitdata.cityofmadison.com/GTFS/mmt_gtfs.zip")!
@@ -431,6 +432,8 @@ final class AppModel {
     guard active != isActive else { return }
     isActive = active
     restartPolling(immediately: active)
+    // The app can stay in the background across days: a new timetable may be due (the check costs nothing most of the time).
+    if active, schedule != nil { Task { _ = await refreshFromNetwork(force: false) } }
   }
 
   // MARK: Selection and camera
@@ -903,6 +906,55 @@ final class AppModel {
       .appendingPathComponent("mmt_gtfs.zip")
   }
 
+  /// A timetable the city published before its first day, kept until then (see `FeedSelection`).
+  private static var nextURL: URL? { cacheURL?.deletingLastPathComponent().appendingPathComponent("mmt_gtfs.next.zip") }
+  private static let nextStartKey = "timetable.nextStart"
+
+  private func keepForLater(_ file: URL, startingOn start: ServiceDate?) {
+    guard let next = Self.nextURL, let start else { return }
+    try? FileManager.default.removeItem(at: next)
+    do {
+      try FileManager.default.moveItem(at: file, to: next)
+      UserDefaults.standard.set(start.value, forKey: Self.nextStartKey)
+    } catch {
+      forgetTimetableHeaders()  // so that the next check downloads it again
+    }
+  }
+
+  private func discardNextTimetable() {
+    if let next = Self.nextURL { try? FileManager.default.removeItem(at: next) }
+    UserDefaults.standard.removeObject(forKey: Self.nextStartKey)
+  }
+
+  private func forgetTimetableHeaders() {
+    UserDefaults.standard.removeObject(forKey: Self.etagKey)
+    UserDefaults.standard.removeObject(forKey: Self.lastModifiedKey)
+  }
+
+  /// Switches to the kept timetable once it has started, or once the one in use has run out. True when it did.
+  private func adoptNextTimetable() async -> Bool {
+    guard let next = Self.nextURL, let cache = Self.cacheURL, FileManager.default.fileExists(atPath: next.path), let current = schedule
+    else { return false }
+    let start = UserDefaults.standard.integer(forKey: Self.nextStartKey)
+    guard
+      FeedSelection.shouldReplace(
+        currentStart: current.feedStart, currentEnd: current.feedEnd, newStart: start > 0 ? ServiceDate(start) : nil,
+        today: ServiceDate(Date(), in: current.timeZone))
+    else { return false }
+    do {
+      let parsed = try await Self.parse(next, current: overlay)
+      try? FileManager.default.removeItem(at: cache)
+      try FileManager.default.moveItem(at: next, to: cache)
+      UserDefaults.standard.removeObject(forKey: Self.nextStartKey)
+      try await apply(parsed)
+      return true
+    } catch {
+      discardNextTimetable()
+      forgetTimetableHeaders()
+      return false
+    }
+  }
+
   /// The timetable to start with: the cached download, else the copy bundled with the app, else nothing.
   private func startingZip() -> URL? {
     guard let cache = Self.cacheURL else { return nil }
@@ -1045,6 +1097,11 @@ final class AppModel {
   /// replaces the loaded one only if its version differs; a failed attempt (offline) changes nothing.
   private func refreshFromNetwork(force: Bool) async -> RefreshResult {
     guard let cache = Self.cacheURL else { return .failed }
+    guard !refreshingTimetable else { return .upToDate }
+    refreshingTimetable = true
+    defer { refreshingTimetable = false }
+    // A timetable downloaded before its first day takes over when that day comes, whether or not the server is asked today.
+    if await adoptNextTimetable() { return .updated }
     let modified = (try? cache.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     if !force, Date().timeIntervalSince(modified) < 86_400 { return .upToDate }
     var request = URLRequest(url: Self.scheduleURL)
@@ -1074,6 +1131,17 @@ final class AppModel {
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: cache.path)
         return .upToDate
       }
+      // Published before its first day: the one in use stays until then, or every stop board would be empty.
+      if let current = schedule,
+        !FeedSelection.shouldReplace(
+          currentStart: current.feedStart, currentEnd: current.feedEnd, newStart: fresh.schedule.feedStart,
+          today: ServiceDate(Date(), in: current.timeZone))
+      {
+        keepForLater(temporary, startingOn: fresh.schedule.feedStart)
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: cache.path)
+        return .upToDate
+      }
+      discardNextTimetable()
       try? FileManager.default.removeItem(at: cache)
       try FileManager.default.moveItem(at: temporary, to: cache)
       try await apply(fresh)

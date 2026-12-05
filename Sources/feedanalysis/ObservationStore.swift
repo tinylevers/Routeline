@@ -65,6 +65,12 @@ final class ObservationStore {
     guard sqlite3_step(statement) == SQLITE_DONE else { throw StoreError.sql("meta") }
   }
 
+  func hasRows(day: Int) -> Bool {
+    var found = false
+    try? rows("SELECT 1 FROM obs WHERE day = \(day) LIMIT 1") { _ in found = true }
+    return found
+  }
+
   /// Replaces everything observed for one service day.
   func replace(day: Int, with rows: [ObservationRow]) throws {
     try exec("BEGIN; DELETE FROM obs WHERE day = \(day);")

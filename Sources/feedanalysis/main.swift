@@ -111,32 +111,28 @@ case "layover":
 case "punctuality":
   // feedanalysis punctuality <recordings-root> <output.json> [observations.sqlite]
   guard arguments.count >= 4 else { fail("usage: feedanalysis punctuality <recordings-root> <output.json> [observations.sqlite]") }
-  let schedule = try Schedule.load(zipAt: scheduleZip(directory))
   let output = URL(fileURLWithPath: arguments[3])
   let dbPath = arguments.count >= 5 ? arguments[4] : output.deletingLastPathComponent().appendingPathComponent("observations.sqlite").path
   let store = try ObservationStore(path: dbPath)
-  let builder = PunctualityBuilder(schedule: schedule, recordings: try Recordings(directory: directory), store: store)
+  let builder = PunctualityBuilder(schedules: try ScheduleBook(directory: directory), recordings: try Recordings(directory: directory), store: store)
   try builder.ingest(force: arguments.contains("--force"))
   let table = try builder.export(to: output)
   print("wrote \(output.path): \(table.observations) observations over \(table.days) day(s) \(table.firstDay)...\(table.lastDay); \(table.routeCells.count) route cells, \(table.stopCells.count) stop cells")
 
 case "accuracy":
   // feedanalysis accuracy <recordings-root> [observations.sqlite]
-  let schedule = try Schedule.load(zipAt: scheduleZip(directory))
   let dbPath = arguments.count >= 4 ? arguments[3] : directory.deletingLastPathComponent().appendingPathComponent("punctuality/observations.sqlite").path
-  print(try Accuracy(schedule: schedule, recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).markdown())
+  print(try Accuracy(schedules: try ScheduleBook(directory: directory), recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).markdown())
 
 case "early":
   // feedanalysis early <recordings-root> [observations.sqlite]
-  let schedule = try Schedule.load(zipAt: scheduleZip(directory))
   let dbPath = arguments.count >= 4 ? arguments[3] : directory.deletingLastPathComponent().appendingPathComponent("punctuality/observations.sqlite").path
-  print(try Accuracy(schedule: schedule, recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).earlyArrivals())
+  print(try Accuracy(schedules: try ScheduleBook(directory: directory), recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).earlyArrivals())
 
 case "notstarted":
   // feedanalysis notstarted <recordings-root> [observations.sqlite]
-  let schedule = try Schedule.load(zipAt: scheduleZip(directory))
   let dbPath = arguments.count >= 4 ? arguments[3] : directory.deletingLastPathComponent().appendingPathComponent("punctuality/observations.sqlite").path
-  print(try Accuracy(schedule: schedule, recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).notStarted())
+  print(try Accuracy(schedules: try ScheduleBook(directory: directory), recordings: try Recordings(directory: directory), store: try ObservationStore(path: dbPath)).notStarted())
 
 case "variants":
   // feedanalysis variants <recordings-root> <route id>

@@ -4,7 +4,7 @@ import RoutelineCore
 /// Are the live predictions better than the timetable? Compares each predicted arrival with the arrival observed
 /// afterwards, grouped by how far ahead the prediction was made.
 struct Accuracy {
-  let schedule: Schedule
+  let schedules: ScheduleBook
   let recordings: Recordings
   let store: ObservationStore
 
@@ -30,11 +30,11 @@ struct Accuracy {
     var snapshots = 0
 
     for file in recordings.files(of: .trips) {
-      let snapshot = try RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url)))
+      guard let snapshot = try? RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url))) else { continue }
       snapshots += 1
       let now = file.recordedAt.timeIntervalSince1970
       for prediction in snapshot.predictions where !prediction.tripID.isEmpty && !prediction.vehicleID.isEmpty {
-        guard let date = schedule.serviceDate(of: prediction.tripID, near: file.recordedAt) else { continue }
+        guard let date = schedules.schedule(at: file.recordedAt).serviceDate(of: prediction.tripID, near: file.recordedAt) else { continue }
         for stop in prediction.stops where !stop.skipped {
           guard let sequence = stop.sequence, let predicted = (stop.arrival ?? stop.departure)?.timeIntervalSince1970,
             let observed = actuals["\(prediction.tripID)|\(date.value)|\(sequence)"]
@@ -99,10 +99,10 @@ extension Accuracy {
     ]
     var implied = [[Double]](repeating: [], count: classes.count)
     for file in recordings.files(of: .trips) {
-      let snapshot = try RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url)))
+      guard let snapshot = try? RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url))) else { continue }
       let now = file.recordedAt.timeIntervalSince1970
       for prediction in snapshot.predictions where !prediction.tripID.isEmpty && !prediction.vehicleID.isEmpty {
-        guard let date = schedule.serviceDate(of: prediction.tripID, near: file.recordedAt) else { continue }
+        guard let date = schedules.schedule(at: file.recordedAt).serviceDate(of: prediction.tripID, near: file.recordedAt) else { continue }
         for stop in prediction.stops where !stop.skipped {
           guard let sequence = stop.sequence, let predicted = (stop.arrival ?? stop.departure)?.timeIntervalSince1970,
             let observed = actuals["\(prediction.tripID)|\(date.value)|\(sequence)"]
@@ -167,9 +167,9 @@ extension Accuracy {
         cachedTrips = Dictionary(snapshot.vehicles.map { ($0.vehicleID, $0.tripID) }, uniquingKeysWith: { first, _ in first })
         cachedIndex = low
       }
-      let snapshot = try RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url)))
+      guard let snapshot = try? RealtimeDecoder.decode(try gunzip(Data(contentsOf: file.url))) else { continue }
       for prediction in snapshot.predictions where !prediction.tripID.isEmpty && !prediction.vehicleID.isEmpty {
-        guard let date = schedule.serviceDate(of: prediction.tripID, near: file.recordedAt), let current = cachedTrips[prediction.vehicleID] else { continue }
+        guard let date = schedules.schedule(at: file.recordedAt).serviceDate(of: prediction.tripID, near: file.recordedAt), let current = cachedTrips[prediction.vehicleID] else { continue }
         let kind = current == prediction.tripID ? 0 : (current.isEmpty ? 2 : 1)
         predictions[kind] += 1
         for stop in prediction.stops where !stop.skipped {
