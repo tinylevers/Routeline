@@ -204,7 +204,7 @@ To run on your own iPhone, see Installing above and `docs/run-on-iphone.md`.
 ## Quality checks
 
 ```bash
-swift test                                                       # data layer and the tool (190 tests)
+swift test                                                       # data layer and the tool (201 tests)
 xcodebuild test -project Routeline.xcodeproj -scheme Routeline \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO   # app tests (115)
 (cd collector && npm test)                                       # collector, in Cloudflare's runtime (9 tests)

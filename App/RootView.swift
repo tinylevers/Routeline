@@ -25,6 +25,7 @@ struct RootView: View {
           StatusPill().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           // The first launch reads the timetable and draws every route: say so while the map has nothing but the basemap.
           if case .loading = model.phase { LoadingChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
+          if model.timetableMismatch != nil || model.timetableUpdating { TimetableChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
           if model.focus.isActive { FocusChip().dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
           if !model.routeChoices.isEmpty { RouteChooser() }
           if case .failed(let message) = model.phase { FailureBanner(message: message) }
@@ -293,6 +294,59 @@ private struct LoadingChip: View {
     .padding(.vertical, 7)
     .background(.regularMaterial, in: Capsule())
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// Says that the buses on the map are not in the timetable in use (they would show as a bare letter), and what can be done.
+private struct TimetableChip: View {
+  @Environment(AppModel.self) private var model
+  @State private var asking = false
+
+  var body: some View {
+    let mismatch = model.timetableMismatch
+    Button {
+      asking = true
+    } label: {
+      HStack(spacing: 8) {
+        if model.timetableUpdating {
+          ProgressView().controlSize(.small)
+          Text("Updating the timetable…")
+        } else {
+          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Text("Buses do not match this timetable")
+        }
+      }
+      .font(.footnote.weight(.medium)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.75)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 7)
+      .background(.regularMaterial, in: Capsule())
+    }
+    .buttonStyle(.plain)
+    .disabled(model.timetableUpdating)
+    .confirmationDialog(
+      L10n.string("The buses on the map are not in this timetable"), isPresented: $asking, titleVisibility: .visible
+    ) {
+      if let mismatch, let better = mismatch.better, let target = model.timetables.first(where: { $0.role == better }) {
+        Button(L10n.string("Switch to the timetable of \(Self.period(target)) (\(mismatch.betterRate?.matched ?? 0) of \(mismatch.betterRate?.total ?? 0) buses match)")) {
+          // The buses say which one is right, so this is not a pin: the next change of season still moves on by itself.
+          Task { await model.switchTimetable(to: better, byHand: false) }
+        }
+      }
+      Button("Update the timetable") { Task { _ = await model.updateTimetableByHand() } }
+      // Not a cancel button: a dialog shown as a popover leaves those out, and the choice must stay on screen.
+      Button("Keep this timetable") { model.dismissTimetableMismatch() }
+    } message: {
+      if let mismatch {
+        Text("Only \(mismatch.activeRate.matched) of \(mismatch.activeRate.total) buses are in it. The City may have published a new timetable.")
+      }
+    }
+  }
+
+  private static func period(_ item: AppModel.StoredTimetable) -> String {
+    guard let date = item.start else { return item.feedVersion }
+    let components = DateComponents(year: date.value / 10_000, month: date.value / 100 % 100, day: date.value % 100)
+    guard let value = Calendar(identifier: .gregorian).date(from: components) else { return item.feedVersion }
+    return value.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(LanguageState.shared.locale))
   }
 }
 

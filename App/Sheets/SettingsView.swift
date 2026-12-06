@@ -169,6 +169,7 @@ struct SettingsView: View {
               LabeledContent("Valid until", value: Self.formatted(end))
             }
           }
+          NavigationLink("Timetables") { TimetablesView() }
           Button {
             Task {
               refreshing = true

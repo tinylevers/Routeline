@@ -27,9 +27,8 @@ The author's general workspace rules (outside this repository) apply too; this f
   into `Routeline.xcodeproj` by XcodeGen from `project.yml` (the project file is not committed).
   - `App/AppModel.swift`: observable app state. Loads the timetable (cache in Application Support, else the bundled
     seed, else a download; refreshes at most daily with a conditional request (ETag / Last-Modified, so an unchanged
-    timetable costs a few hundred bytes) and swaps only when the feed version changes; the city publishes the next season's days
-    before it starts, so such a feed is kept aside (`mmt_gtfs.next.zip`) until its first day (`FeedSelection`), checked at launch
-    and on return to the app), polls vehicles (interval from
+    timetable costs a few hundred bytes) and swaps only when the feed version changes; see "Timetables and live buses" below),
+    polls vehicles (interval from
     settings), fetches service alerts once a minute, fetches trip predictions (160 KB each, most of the app's data) while a
     stop or bus sheet, the service board or the planner is open, a route is in focus or routes are watched, at most every
     minute for a stop, bus, planner or watched route and every two minutes otherwise, doubled on mobile data and
@@ -37,6 +36,13 @@ The author's general workspace rules (outside this repository) apply too; this f
     `NetworkStatus`; the timetable download waits for Wi-Fi while `timetableOnlyOnWiFi` is on, unless the copy is past its
     end date), recomputes the stop board, and holds
     selection (`ActiveSheet`), the map `focus` (routes, direction, ringed stops and buses) and camera requests.
+  - Timetables and live buses: a bus is linked to its timetable by trip number plus route, and the city renumbers the trips when a new
+    season starts (details and measurements in `docs/data-sources.md`, "Timetables change"). The phone keeps up to three timetables
+    (`mmt_gtfs.zip` in use, `.next.zip`, `.prev.zip`; `.swap.zip` only while swapping) with a light `TimetableIndex`, and holds the live
+    buses against all of them (`AppModel.checkTimetableLinks`, `LinkHealth`, `TimetableSwitch`). The one in use stays until the buses
+    say otherwise: a started newer timetable that fits them is adopted by itself; when they do not fit the one in use the map offers
+    to switch, update or keep (`TimetableChip`). Settings > Data > Timetables lists them and lets the rider choose one (a pin).
+    `feedanalysis links` (nightly, `data/punctuality/links.md`) checks every recorded day against the timetable in force.
   - Map overlay: after every parse the route lines, stops and `RouteNetwork` (stops per route and direction, variants
     with their destinations) are saved as a small plist (`App/Map/MapOverlay.swift`, `OverlayStore`). The next launch draws
     every route from it at once while the timetable parses behind it (Debug builds parse in about 3.5 s, Release in about

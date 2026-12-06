@@ -5684,6 +5684,248 @@
           }
         }
       }
+    },
+    "Timetables": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表"
+          }
+        }
+      }
+    },
+    "On this phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末にある時刻表"
+          }
+        }
+      }
+    },
+    "Loading the timetable…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表を読み込んでいます…"
+          }
+        }
+      }
+    },
+    "Routeline keeps the timetable in use until the buses on the map belong to a newer one, then switches by itself. If the buses do not fit the one in use, the map says so and offers the others here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routeline は，地図のバスが新しい時刻表のものになるまで，使っている時刻表をそのまま使い，そうなったら自動で切り替えます．バスが合わないときは，地図に表示を出し，ここにある他の時刻表を選べるようにします．"
+          }
+        }
+      }
+    },
+    "Check for a new timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい時刻表を確認"
+          }
+        }
+      }
+    },
+    "Choose automatically": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動に戻す"
+          }
+        }
+      }
+    },
+    "You chose a timetable, so Routeline keeps it and does not switch by itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表を手動で選んだので，Routeline はそれを使い続け，自動では切り替えません．"
+          }
+        }
+      }
+    },
+    "Not in this timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今の時刻表にないもの"
+          }
+        }
+      }
+    },
+    "These use a stop that the timetable in use does not have (it was closed or renumbered). They are kept, and work again if the stop returns; choose another stop to replace them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今の時刻表にないバス停を使っています（廃止または番号の変更）．残してあり，バス停が戻れば使えます．置き換えるには，別のバス停を選んでください．"
+          }
+        }
+      }
+    },
+    "In use": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中"
+          }
+        }
+      }
+    },
+    "The timetable Routeline uses now": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いま使っている時刻表"
+          }
+        }
+      }
+    },
+    "Kept for later (the City published it)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管中の時刻表（市が公開したもの）"
+          }
+        }
+      }
+    },
+    "The one before": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の時刻表"
+          }
+        }
+      }
+    },
+    "Matches %lld of %lld buses now": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまのバス %2$lld 台中 %1$lld 台が一致"
+          }
+        }
+      }
+    },
+    "Use this one": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これを使う"
+          }
+        }
+      }
+    },
+    "Buses do not match this timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バスが今の時刻表と合いません"
+          }
+        }
+      }
+    },
+    "Updating the timetable…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表を更新しています…"
+          }
+        }
+      }
+    },
+    "The buses on the map are not in this timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図のバスが今の時刻表にありません"
+          }
+        }
+      }
+    },
+    "Switch to the timetable of %@ (%lld of %lld buses match)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ の時刻表に切り替え（バス %3$lld 台中 %2$lld 台が一致）"
+          }
+        }
+      }
+    },
+    "Update the timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表を更新"
+          }
+        }
+      }
+    },
+    "Keep this timetable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このままにする"
+          }
+        }
+      }
+    },
+    "Only %lld of %lld buses are in it. The City may have published a new timetable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この時刻表にあるバスは %2$lld 台中 %1$lld 台だけです．市が新しい時刻表を公開したのかもしれません．"
+          }
+        }
+      }
     }
   }
 }
