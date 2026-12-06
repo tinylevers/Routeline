@@ -38,6 +38,15 @@ private final class BundleToken {}
 
   /// A recordings root with one day: the timetable, one good vehicle snapshot and one that is only 15 bytes long.
   private func recordings(in root: URL) throws {
+    let day = try timetable(in: root)
+    let good = try vehicleFeed()
+    try gzip(good).write(to: day.appendingPathComponent("20261020T080000-0500_vehicles.pb.gz"))
+    let short = good.prefix(15)  // what the city sent: too short to be a feed
+    try gzip(Data(short)).write(to: day.appendingPathComponent("20261020T080040-0500_vehicles.pb.gz"))
+  }
+
+  /// The day folder `2026-10-20` of a recordings root, holding a timetable that has one trip: `t` on route `R`.
+  private func timetable(in root: URL) throws -> URL {
     let day = root.appendingPathComponent("2026-10-20")
     try FileManager.default.createDirectory(at: day, withIntermediateDirectories: true)
     let step = 1_000 / (111_320 * cos(43.0 * .pi / 180))
@@ -59,10 +68,58 @@ private final class BundleToken {}
         data.subdata(in: Data.Index(position)..<(Data.Index(position) + size))
       }
     }
-    let good = try vehicleFeed()
-    try gzip(good).write(to: day.appendingPathComponent("20261020T080000-0500_vehicles.pb.gz"))
-    let short = good.prefix(15)  // what the city sent: too short to be a feed
-    try gzip(Data(short)).write(to: day.appendingPathComponent("20261020T080040-0500_vehicles.pb.gz"))
+    return day
+  }
+
+  /// A snapshot with `count` buses, each on the trip `tripID` of route `R` for the service day 2026-10-20.
+  private func busesFeed(tripID: String, count: Int) throws -> Data {
+    var message = TransitRealtime_FeedMessage()
+    message.header.gtfsRealtimeVersion = "2.0"
+    message.header.timestamp = 1_792_500_000
+    for number in 0..<count {
+      var entity = TransitRealtime_FeedEntity()
+      entity.id = "v\(number)"
+      entity.vehicle.trip.tripID = tripID
+      entity.vehicle.trip.routeID = "R"
+      entity.vehicle.trip.startDate = "20261020"
+      entity.vehicle.vehicle.id = "\(2300 + number)"
+      entity.vehicle.position.latitude = 43.0
+      entity.vehicle.position.longitude = -89.4
+      entity.vehicle.timestamp = 1_792_499_990
+      message.entity.append(entity)
+    }
+    return try message.serializedData()
+  }
+
+  private func runLinks(tripID: String) throws -> (status: Int32, text: String) {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("routeline-links-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let day = try timetable(in: root)
+    try gzip(try busesFeed(tripID: tripID, count: 8)).write(to: day.appendingPathComponent("20261020T080000-0500_vehicles.pb.gz"))
+    let process = Process()
+    process.executableURL = tool
+    process.arguments = ["links", root.path]
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    process.standardError = pipe
+    try process.run()
+    let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    process.waitUntilExit()
+    return (process.terminationStatus, text)
+  }
+
+  // The city once renumbered every trip at the start of a season. A day whose buses are not in the timetable that was in force on it
+  // is the sign: `feedanalysis links` must say so (and exit with 1), and stay quiet when the buses fit.
+  @Test func theLinkCheckPassesWhenTheBusesAreInTheTimetable() throws {
+    let result = try runLinks(tripID: "t")
+    #expect(result.status == 0, "output was: \(result.text)")
+    #expect(result.text.contains("Every day fits the timetable in force."), "output was: \(result.text)")
+  }
+
+  @Test func theLinkCheckFailsWhenTheBusesAreInAnotherTimetable() throws {
+    let result = try runLinks(tripID: "renumbered-by-the-city")
+    #expect(result.status == 1, "output was: \(result.text)")
+    #expect(result.text.contains("PROBLEM: 2026-10-20"), "output was: \(result.text)")
   }
 
   @Test func aFifteenByteSnapshotIsReadAsAnError() throws {

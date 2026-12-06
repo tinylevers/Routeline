@@ -7,6 +7,7 @@ import RoutelineCore
 //   feedanalysis report   <recording-dir>
 //   feedanalysis deviation <recording-dir>
 //   feedanalysis punctuality <recordings-root> <output.json> [observations.sqlite] [--force]
+//   feedanalysis links <recordings-root>   (do the buses of each day fit the timetable in force? exits 1 if not)
 
 func fail(_ message: String) -> Never {
   FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -118,6 +119,12 @@ case "punctuality":
   try builder.ingest(force: arguments.contains("--force"))
   let table = try builder.export(to: output)
   print("wrote \(output.path): \(table.observations) observations over \(table.days) day(s) \(table.firstDay)...\(table.lastDay); \(table.routeCells.count) route cells, \(table.stopCells.count) stop cells")
+
+case "links":
+  // feedanalysis links <recordings-root>
+  let check = try LinkCheck(directory: directory)
+  print(check.markdown())
+  if check.hasProblem { exit(1) }
 
 case "accuracy":
   // feedanalysis accuracy <recordings-root> [observations.sqlite]

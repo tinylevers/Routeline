@@ -211,3 +211,19 @@ of a route often use different streets and stops.
 
 - Do the preliminary numbers above hold over a full day, and do they differ by hour and route?
 - Are predictions biased late? Compare predicted and observed arrival times (needs positions near stops).
+
+## Timetables change
+
+Measured on 2026-12-06 between the timetables S072 (feed start 2026-08-16, revised 08-24) and S074 (published 2026-12-02, start 2026-12-06):
+
+- The City publishes the next timetable a few days before it starts (four days for S074) and a new one about every three to four months;
+  the feed version number can jump by more than one (S072 to S074), so mid-season revisions are possible.
+- Trip numbers differ almost entirely between the two. The live feed uses the new numbers from the first service day (the recordings fit
+  the old timetable up to 2026-12-05 and the new one from 2026-12-06), so a bus is linked to its timetable only by trip number plus
+  route; a phone that still holds the old timetable then shows buses with no trip, and one that holds the new timetable too early loses
+  the trips that run after midnight under the old numbers (service runs to about 03:00).
+- Stops: 1681 became 1682 (12 removed, 13 added, 0 renamed, 0 stop codes changed, 2 moved more than 30 m). Routes: 29 before and
+  after, none added, removed or renamed; 4 routes changed their stop sets (B, 60, 64 and 62).
+- What the app does about it is in `AGENTS.md` (the evidence-based switch between the timetables on the phone). What it does not do:
+  a favourite stop, a watch rule or a saved trip that names a removed stop is not mapped to another stop; Settings > Data >
+  Timetables counts them.
