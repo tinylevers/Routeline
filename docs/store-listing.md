@@ -11,7 +11,7 @@ Nothing here has been uploaded. The notes for App Review are in `app-review-note
 | Subtitle | Offline map, live buses | 23 / 30 |
 | Primary category | Navigation | |
 | Secondary category | Travel | |
-| Languages | English (primary), Japanese | |
+| Languages | The app can be shown in English and Japanese. The listing is in English only for the first submission (a Japanese listing can be added later). | |
 | Price | Free | |
 | Content rights | Contains third-party content (see below) | |
 
@@ -56,9 +56,9 @@ Routeline covers the bus network of Madison, Wisconsin. Timetables and live bus 
 
 ## Keywords (100 bytes)
 
-    transit,timetable,schedule,arrivals,departures,stops,planner,commute,tracker,Madison,Wisconsin,WI
+    transit,timetable,schedule,arrivals,departures,stops,planner,commute,tracker,Madison,Wisconsin
 
-97 bytes. Comma-separated, no spaces. No trademarks, no other app or company names.
+94 bytes. Comma-separated, no spaces, every keyword at least 3 characters. No trademarks, no other app or company names.
 
 ## URLs
 
@@ -109,8 +109,9 @@ real location, saved place, favourite or name; use the app's own stops and a mad
 
 | Device | Size | Count |
 | --- | --- | --- |
-| iPhone 6.9" | 1320 x 2868 | 5 to 8 |
-| iPad 13" | 2064 x 2752 | 3 to 5 |
+| iPhone with Dynamic Island, 6.3" (required) | 1206 x 2622 (or 1179 x 2556) | 5 to 8 |
+| iPhone 6.9" (optional, accepted) | 1320 x 2868 | the same set, only if wanted |
+| iPad 13" | 2064 x 2752 (or 2048 x 2732) | 3 to 5 |
 
 Order: 1. the map with every route and the buses; 2. a stop board (live and timetable times marked); 3. a bus and its stops;
 4. the trip planner with a result; 5. the service board; 6. on the iPad, the wide layout with a panel beside the map.
