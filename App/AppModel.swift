@@ -107,6 +107,12 @@ final class AppModel {
   private(set) var timetableMismatch: TimetableMismatch?
   /// True while a timetable is being downloaded for the rider.
   private(set) var timetableUpdating = false
+  /// The kept timetable being put into use right now (reading it and drawing its map takes a few seconds, a minute in a debug build).
+  private(set) var timetableSwitching: TimetableRole?
+  /// Set when putting a timetable into use did not work; the old one is still in use.
+  private(set) var timetableSwitchFailed = false
+  /// True while the Timetables screen is open: only then are the buses held against the timetables that are not in use.
+  @ObservationIgnored private var inspectingTimetables = false
   /// The feed version the rider chose by hand: Routeline does not switch by itself away from it while it is in force.
   private(set) var pinnedTimetable: String? = UserDefaults.standard.string(forKey: "timetable.pinned")
   @ObservationIgnored private var timetableIndices: [TimetableRole: TimetableIndex] = [:]
@@ -233,7 +239,7 @@ final class AppModel {
   @ObservationIgnored private var fetchingPredictions = false
   @ObservationIgnored private var periods: [TimeInterval] = []
   @ObservationIgnored private var watchdogSince = Date()
-  @ObservationIgnored private var refreshingTimetable = false
+  @ObservationIgnored private var timetableRefresh: Task<RefreshResult, Never>?
   @ObservationIgnored private var lastWatchdogRestart = Date.distantPast
 
   static let scheduleURL = URL(string: "https://transitdata.cityofmadison.com/GTFS/mmt_gtfs.zip")!
@@ -978,14 +984,14 @@ final class AppModel {
     return LinkRate(matched: buses.filter { schedule.trips[$0.trip]?.routeID == $0.route }.count, total: buses.count)
   }
 
-  private func refreshTimetableList(buses: [(trip: String, route: String)]) {
+  private func refreshTimetableList(buses: [(trip: String, route: String)], includeOthers: Bool = true) {
     var list: [StoredTimetable] = []
     if let schedule {
       list.append(StoredTimetable(role: .active, feedVersion: schedule.feedVersion, start: schedule.feedStart, end: schedule.feedEnd, rate: buses.isEmpty ? nil : activeRate(buses)))
     }
     for role in [TimetableRole.next, .previous] {
       guard let index = timetableIndices[role] else { continue }
-      list.append(StoredTimetable(role: role, feedVersion: index.feedVersion, start: index.start, end: index.end, rate: buses.isEmpty ? nil : LinkHealth.rate(of: buses, in: index)))
+      list.append(StoredTimetable(role: role, feedVersion: index.feedVersion, start: index.start, end: index.end, rate: buses.isEmpty || !includeOthers ? nil : LinkHealth.rate(of: buses, in: index)))
     }
     if list != timetables { timetables = list }
   }
@@ -997,17 +1003,33 @@ final class AppModel {
     guard let current = schedule, Date().timeIntervalSince(lastLinkCheck) >= 15 else { return }
     lastLinkCheck = Date()
     let buses = currentBuses()
-    refreshTimetableList(buses: buses)
     let active = activeRate(buses)
+    let today = ServiceDate(Date(), in: current.timeZone)
+
+    // The buses are held against the timetable in use only; the others are looked at when something calls for it: the buses do not
+    // fit the one in use, a newer timetable has started (it may be time to take it), or the rider has the Timetables screen open.
+    let fits = active.total < LinkHealth.fewestBuses || active.share >= LinkHealth.healthyShare
+    let nextHasStarted = timetableIndices[.next]?.start.map { $0 <= today } ?? false
+    guard !fits || nextHasStarted || inspectingTimetables else {
+      mismatchStreak = 0
+      adoptStreak = 0
+      dismissedMismatchFor = nil
+      if timetableMismatch != nil { timetableMismatch = nil }
+      refreshTimetableList(buses: buses, includeOthers: false)
+      return
+    }
+    refreshTimetableList(buses: buses, includeOthers: true)
     let others = [TimetableRole.next, .previous].compactMap { role in timetableIndices[role].map { (role, LinkHealth.rate(of: buses, in: $0)) } }
     launchLog.info("timetable links: in use \(active.matched)/\(active.total), others \(others.map { "\($0.0.rawValue) \($0.1.matched)/\($0.1.total)" }.joined(separator: ", "))")
 
     // The expected change of season, or a revision: the new timetable has started and the buses belong to it. Twice in a row.
-    if let next = timetableIndices[.next], pinnedTimetable == nil || pinnedTimetable == next.feedVersion,
+    // A choice by hand holds only while the timetable is in force: one that has ended cannot be what the rider wants kept.
+    let ended = current.feedEnd.map { $0 < today } ?? false
+    if let next = timetableIndices[.next], pinnedTimetable == nil || pinnedTimetable == next.feedVersion || ended, timetableSwitching == nil,
       let rate = others.first(where: { $0.0 == .next })?.1,
       TimetableSwitch.shouldAdopt(
         nextStart: next.start, nextRate: rate, activeEnd: current.feedEnd, activeRate: active,
-        today: ServiceDate(Date(), in: current.timeZone), in: current.timeZone)
+        today: today, in: current.timeZone)
     {
       adoptStreak += 1
       if adoptStreak >= 2 {
@@ -1032,14 +1054,30 @@ final class AppModel {
     }
   }
 
+  /// The Timetables screen tells the model when it is open: only then are the timetables that are not in use held against the buses.
+  func inspectTimetables(_ on: Bool) {
+    inspectingTimetables = on
+    guard on else { return }
+    lastLinkCheck = .distantPast
+    checkTimetableLinks()
+  }
+
   func dismissTimetableMismatch() {
     dismissedMismatchFor = schedule?.feedVersion
     timetableMismatch = nil
   }
 
-  /// Puts another timetable on the phone into use. `byHand` pins the choice: Routeline then does not move off it by itself.
+  /// Puts another timetable on the phone into use. `byHand` pins the choice (at once, so that the rider sees the mode change while the
+  /// timetable is read): Routeline then does not move off it by itself.
   func switchTimetable(to role: TimetableRole, byHand: Bool = true) async {
-    guard role != .active, let target = Self.timetableURL(role), let cache = Self.cacheURL, FileManager.default.fileExists(atPath: target.path) else { return }
+    guard timetableSwitching == nil, role != .active, let target = Self.timetableURL(role), let cache = Self.cacheURL,
+      FileManager.default.fileExists(atPath: target.path)
+    else { return }
+    timetableSwitching = role
+    timetableSwitchFailed = false
+    let previousPin = pinnedTimetable
+    defer { timetableSwitching = nil }
+    if byHand, let version = timetableIndices[role]?.feedVersion { setPin(version) }
     do {
       let parsed = try await Self.parse(target, current: overlay)
       // The two files change places, so that nothing is lost: the old one is kept for the way back.
@@ -1048,11 +1086,14 @@ final class AppModel {
       try FileManager.default.moveItem(at: cache, to: temporary)
       try FileManager.default.moveItem(at: target, to: cache)
       let kept = Self.timetableURL(role == .next ? .previous : .next)
-      if let kept { try? FileManager.default.removeItem(at: kept) }
+      if let kept, FileManager.default.fileExists(atPath: kept.path) {
+        // Only three fit: the timetable that had that place goes. It is fetched again the next time the City is asked.
+        try? FileManager.default.removeItem(at: kept)
+        forgetTimetableHeaders()
+      }
       try? FileManager.default.moveItem(at: temporary, to: kept ?? temporary)
       try await apply(parsed)
-      pinnedTimetable = byHand ? parsed.schedule.feedVersion : nil
-      UserDefaults.standard.set(pinnedTimetable, forKey: "timetable.pinned")
+      if !byHand { setPin(nil) }
       mismatchStreak = 0
       dismissedMismatchFor = nil
       timetableMismatch = nil
@@ -1063,14 +1104,21 @@ final class AppModel {
       if !FileManager.default.fileExists(atPath: cache.path), FileManager.default.fileExists(atPath: temporary.path) {
         try? FileManager.default.moveItem(at: temporary, to: cache)
       }
+      setPin(previousPin)
+      timetableSwitchFailed = true
       await loadTimetableIndices()
     }
   }
 
+  private func setPin(_ version: String?) {
+    pinnedTimetable = version
+    if let version { UserDefaults.standard.set(version, forKey: "timetable.pinned") } else { UserDefaults.standard.removeObject(forKey: "timetable.pinned") }
+  }
+
   /// Lets Routeline choose again by itself.
   func chooseTimetableAutomatically() {
-    pinnedTimetable = nil
-    UserDefaults.standard.removeObject(forKey: "timetable.pinned")
+    setPin(nil)
+    lastLinkCheck = .distantPast
   }
 
   /// "Update the timetable": asks the City for its current timetable now, whatever the daily limit and the Wi-Fi setting say.
@@ -1226,10 +1274,26 @@ final class AppModel {
   /// changed (it sends an ETag), so a day without a new timetable costs a few hundred bytes instead of 7 MB. A new feed
   /// replaces the loaded one only if its version differs; a failed attempt (offline) changes nothing.
   private func refreshFromNetwork(force: Bool) async -> RefreshResult {
+    // One fetch at a time. A second caller (the rider pressing the button while the daily check runs) waits for it and gets its
+    // result, instead of being told "up to date" without anything having been asked.
+    if let running = timetableRefresh { return await running.value }
+    let task = Task { await self.fetchTimetable(force: force) }
+    timetableRefresh = task
+    let result = await task.value
+    timetableRefresh = nil
+    return result
+  }
+
+  /// A session that gives up: the default one waits a week for a download that has stalled, and the button would spin for as long.
+  private static let timetableSession: URLSession = {
+    let configuration = URLSessionConfiguration.default
+    configuration.timeoutIntervalForRequest = 20
+    configuration.timeoutIntervalForResource = 240
+    return URLSession(configuration: configuration)
+  }()
+
+  private func fetchTimetable(force: Bool) async -> RefreshResult {
     guard let cache = Self.cacheURL else { return .failed }
-    guard !refreshingTimetable else { return .upToDate }
-    refreshingTimetable = true
-    defer { refreshingTimetable = false }
     let modified = (try? cache.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     if !force, Date().timeIntervalSince(modified) < 86_400 { return .upToDate }
     var request = URLRequest(url: Self.scheduleURL)
@@ -1244,7 +1308,7 @@ final class AppModel {
       if let date = defaults.string(forKey: Self.lastModifiedKey) { request.setValue(date, forHTTPHeaderField: "If-Modified-Since") }
     }
     do {
-      let (temporary, response) = try await URLSession.shared.download(for: request)
+      let (temporary, response) = try await Self.timetableSession.download(for: request)
       guard let http = response as? HTTPURLResponse else { return .failed }
       if http.statusCode == 304 {
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: cache.path)
@@ -1298,7 +1362,7 @@ final class AppModel {
   private func downloadZip(replacingCache: Bool) async -> Bool {
     guard let cache = Self.cacheURL else { return false }
     do {
-      let (temporary, response) = try await URLSession.shared.download(from: Self.scheduleURL)
+      let (temporary, response) = try await Self.timetableSession.download(from: Self.scheduleURL)
       guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { return false }
       DataMeter.shared.record(
         .timetable, bytes: (try? temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0, metered: NetworkStatus.shared.isMetered)

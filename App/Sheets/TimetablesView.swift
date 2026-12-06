@@ -19,6 +19,27 @@ struct TimetablesView: View {
       }
 
       Section {
+        LabeledContent("Switching") {
+          Text(model.pinnedTimetable == nil ? "Automatic" : "Chosen by you")
+            .foregroundStyle(model.pinnedTimetable == nil ? Color.secondary : Color.orange)
+        }
+        if model.pinnedTimetable != nil {
+          Button("Choose automatically") { model.chooseTimetableAutomatically() }
+            .disabled(model.timetableSwitching != nil)
+        }
+        if model.timetableSwitchFailed {
+          Label("This timetable could not be put into use. The one before is still in use.", systemImage: "exclamationmark.triangle")
+            .font(.footnote).foregroundStyle(.orange)
+        }
+      } footer: {
+        if model.pinnedTimetable != nil {
+          Text("You chose a timetable, so Routeline keeps it and does not switch by itself. If the buses stop fitting it, the map will say so.")
+        } else {
+          Text("Routeline switches by itself only when the buses on the map belong to a newer timetable. \"Use this one\" fixes your choice.")
+        }
+      }
+
+      Section {
         Button {
           Task {
             switch await model.updateTimetableByHand() {
@@ -33,15 +54,8 @@ struct TimetablesView: View {
             if model.timetableUpdating { Spacer(); ProgressView() }
           }
         }
-        .disabled(model.timetableUpdating)
+        .disabled(model.timetableUpdating || model.timetableSwitching != nil)
         if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-        if model.pinnedTimetable != nil {
-          Button("Choose automatically") { model.chooseTimetableAutomatically() }
-        }
-      } footer: {
-        if model.pinnedTimetable != nil {
-          Text("You chose a timetable, so Routeline keeps it and does not switch by itself.")
-        }
       }
 
       let gone = missingItems
@@ -59,6 +73,8 @@ struct TimetablesView: View {
     }
     .navigationTitle(L10n.string("Timetables"))
     .navigationBarTitleDisplayMode(.inline)
+    .onAppear { model.inspectTimetables(true) }
+    .onDisappear { model.inspectTimetables(false) }
   }
 
   private func row(_ item: AppModel.StoredTimetable) -> some View {
@@ -74,9 +90,16 @@ struct TimetablesView: View {
         Text("Matches \(rate.matched) of \(rate.total) buses now").font(.footnote)
           .foregroundStyle(rate.share >= LinkHealth.healthyShare ? Color.green : Color.orange)
       }
-      if item.role != .active {
+      if model.timetableSwitching == item.role {
+        HStack(spacing: 8) {
+          ProgressView()
+          Text("Putting it into use…").font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.top, 2)
+      } else if item.role != .active {
         Button("Use this one") { Task { await model.switchTimetable(to: item.role) } }
           .buttonStyle(.borderless)
+          .disabled(model.timetableSwitching != nil)
           .padding(.top, 2)
       }
     }

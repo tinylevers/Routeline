@@ -5926,6 +5926,72 @@
           }
         }
       }
+    },
+    "Switching": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切り替え"
+          }
+        }
+      }
+    },
+    "Chosen by you": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動で選択中"
+          }
+        }
+      }
+    },
+    "Putting it into use…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切り替えています…"
+          }
+        }
+      }
+    },
+    "This timetable could not be put into use. The one before is still in use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この時刻表に切り替えられませんでした．これまでの時刻表を使い続けています．"
+          }
+        }
+      }
+    },
+    "You chose a timetable, so Routeline keeps it and does not switch by itself. If the buses stop fitting it, the map will say so.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻表を手動で選んだので，Routeline はそれを使い続け，自動では切り替えません．バスが合わなくなったときは，地図でお知らせします．"
+          }
+        }
+      }
+    },
+    "Routeline switches by itself only when the buses on the map belong to a newer timetable. \"Use this one\" fixes your choice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routeline が自動で切り替えるのは，地図のバスが新しい時刻表のものになったときだけです．「これを使う」を押すと，その時刻表に固定されます．"
+          }
+        }
+      }
     }
   }
 }
