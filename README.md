@@ -39,8 +39,11 @@ Website: <https://tinylevers.pages.dev/routeline/>
 
 ## Install
 
-Routeline is not in the App Store yet; that version is being prepared. Each release also has an unsigned `.ipa`, on purpose:
-sign it with your own Apple ID through a sideloading tool such as AltStore or Sideloadly.
+Routeline is on the App Store, free, for iPhone and iPad (iOS 17 or later):
+[Routeline: Live Bus Map](https://apps.apple.com/app/routeline-live-bus-map/id6843561721).
+
+Each release also has an unsigned `.ipa`, on purpose: sign it with your own Apple ID through a sideloading tool such as
+AltStore or Sideloadly.
 
 1. Download `Routeline-x.y.z-unsigned.ipa` and its `.sha256` from the [latest release](https://github.com/tinylevers/Routeline/releases/latest).
 2. Check the file: `shasum -a 256 -c Routeline-x.y.z-unsigned.ipa.sha256`.
@@ -149,8 +152,9 @@ Maps. See [PRIVACY.md](PRIVACY.md).
 
 ## Installing
 
-Routeline is not on the App Store yet. You put it on your own iPhone (iOS 17 or later), signed with your own Apple ID,
-because Apple only runs signed apps. There are two ways.
+The simplest way is the [App Store](https://apps.apple.com/app/routeline-live-bus-map/id6843561721). Without it, you put
+the app on your own iPhone (iOS 17 or later), signed with your own Apple ID, because Apple only runs signed apps. There are
+two ways.
 
 **Build it yourself (the main way, and how the author installs it).** You need a Mac with Xcode and the tools under
 Getting started below. Connect the iPhone, then:
