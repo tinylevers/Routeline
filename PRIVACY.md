@@ -1,7 +1,7 @@
 # Privacy
 
 Routeline has no account, no analytics, no advertising and no server of its own. Nothing about you or your phone is sent
-to the author. This was checked against the source on 2026-12-06, for version 0.9.0 (every network address in the code is
+to the author. This was checked against the source on 2026-12-06, for version 1.0.0 (every network address in the code is
 listed below). On 2026-10-25, for version 0.7.5, a running copy's connections were also watched for 20 minutes: all of them
 went to the City's live-bus address below.
 

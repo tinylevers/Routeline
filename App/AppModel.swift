@@ -972,6 +972,12 @@ final class AppModel {
       }
     }
     timetableIndices = found
+    // A choice by hand that names a timetable which is not on the phone any more (its place was reused) holds nothing: let Routeline decide again.
+    if let pin = pinnedTimetable, let active = schedule?.feedVersion, pin != active, timetableSwitching == nil,
+      !found.values.contains(where: { $0.feedVersion == pin })
+    {
+      setPin(nil)
+    }
     refreshTimetableList(buses: currentBuses())
   }
 

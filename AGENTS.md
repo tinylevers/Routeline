@@ -354,11 +354,13 @@ The author's general workspace rules (outside this repository) apply too; this f
   background refresh, which is usually every 15 minutes to a few hours and not at all for an app that is rarely opened.
   Real push needs the paid Developer Program (APNs) and a server; it is planned as a paid feature after the first release.
 - Bus markers trail the real bus by up to one update interval plus the feed's own latency.
-- Versions: `0.MINOR.PATCH` (semantic versioning; the project is below 1.0). A batch of fixes gets the next patch
-  (0.3.0 to 0.3.1) and a new feature or a visible change gets the next minor (0.3.x to 0.4.0); both are tagged `vX.Y.Z`
-  (annotated, the message says what changed) right after the commit, with `MARKETING_VERSION` and
-  `CURRENT_PROJECT_VERSION` in `project.yml` raised to match. Patch tags need no asking. 1.0.0 is for the owner to
-  decide. Tags and releases are pushed only when pushing is allowed (see the owner's repository notes).
+- Versions: `MAJOR.MINOR.PATCH` (semantic versioning; 1.0.0 is the first public release, decided by the owner on
+  2026-12-06). A batch of fixes gets the next patch (1.0.0 to 1.0.1) and a new feature or a visible change gets the next
+  minor (1.0.x to 1.1.0); a major is for the owner to decide. Every such batch is committed with `MARKETING_VERSION` and
+  `CURRENT_PROJECT_VERSION` in `project.yml` raised to match and tagged `vX.Y.Z` (annotated, the message says what changed)
+  right after the commit, never later: the version must not stay behind the work (22 commits once went by with no tag, and
+  the jump to 1.0.0 had no steps in between). Patch tags need no asking. Tags and releases are pushed only when pushing is
+  allowed (see the owner's repository notes).
 - Publishing: the data terms contain an indemnification clause (see `docs/data-sources.md`); the App Store needs the
   paid Developer Program; map tiles need the OSM attribution (already in Settings and the map's info button).
 - Ideas not started: notifications when a bus is near, a push relay fed by the collector, widgets, other cities (GTFS is generic, the feed URLs and

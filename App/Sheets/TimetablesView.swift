@@ -5,6 +5,7 @@ import SwiftUI
 /// and the ways to change it by hand.
 struct TimetablesView: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var message: LocalizedStringKey?
 
   var body: some View {
@@ -79,10 +80,17 @@ struct TimetablesView: View {
 
   private func row(_ item: AppModel.StoredTimetable) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      HStack {
+      // At large text sizes the label goes under the dates; beside them it would squeeze the dates into four short lines.
+      let inUse = Text("In use").font(.footnote.weight(.semibold)).foregroundStyle(.green)
+      if typeSize.isAccessibilitySize {
         Text(period(item)).font(.body.weight(.medium))
-        Spacer()
-        if item.role == .active { Text("In use").font(.footnote.weight(.semibold)).foregroundStyle(.green) }
+        if item.role == .active { inUse }
+      } else {
+        HStack {
+          Text(period(item)).font(.body.weight(.medium))
+          Spacer()
+          if item.role == .active { inUse }
+        }
       }
       Text(item.feedVersion).font(.footnote).foregroundStyle(.secondary)
       Text(role(item.role)).font(.footnote).foregroundStyle(.secondary)

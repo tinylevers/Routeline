@@ -71,6 +71,10 @@ the data the city publishes (see Data below), and bus times can differ from what
   name on each bus.
 - **Live arrivals.** Tap a stop to see the next buses, live where a bus is reporting ("4 min · 1 min late") and from
   the timetable otherwise, plus the full timetable for any of the next 7 days.
+- **Timetable changes.** The City publishes a new timetable every few months and renumbers its trips with it. Routeline
+  keeps the one in use, takes the new one by itself once the buses on the map belong to it, keeps the one before, and says
+  so on the map when the buses do not fit the one in use. Settings > Data > Timetables shows which is in use and lets you
+  choose by hand.
 - **Service alerts.** Detours and other alerts that affect a stop's routes appear at the top of its sheet. Routes with
   an alert in force are drawn dashed, and a bus far from its usual line is ringed in orange.
 - **Modes** (hamburger menu, top left): the Map; **Service info** (alerts, delays per route, cancelled trips, trips

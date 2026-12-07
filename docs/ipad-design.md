@@ -251,4 +251,4 @@ Planned checks (none run yet; section 1 only records that the build links):
 6. Mac checks, the full matrix (iPad Pro 13-inch and iPad mini, portrait and landscape, Split View, larger text), sanitizers and
    leak checks.
 7. Docs: `AGENTS.md` (its "out of scope: iPad" line and the "iPad layout" idea are removed and the layout is described), README
-   (iPad screenshots from the iPad Pro 13-inch simulator), `PRIVACY.md` (no change expected), release notes, version 0.9.0.
+   (iPad screenshots from the iPad Pro 13-inch simulator), `PRIVACY.md` (no change expected), release notes, version 1.0.0.
